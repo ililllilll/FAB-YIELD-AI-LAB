@@ -1,0 +1,18 @@
+{
+  "project": "FAB YIELD AI LAB",
+  "source_title": "Semiconductor Yield Analytics Dataset",
+  "source_url": "https://www.kaggle.com/datasets/roshaaann30/semiconductor-yield-analytics-dataset",
+  "source_claim": "Kaggle-hosted dataset; the supplied files do not establish that it was collected in a real semiconductor fab.",
+  "license_status": "No license metadata was found in the supplied ZIP files. Confirm the current license on the Kaggle source page before reuse.",
+  "original_declared_shape": [250000, 45],
+  "browser_matrix_shape": [250000, 42],
+  "browser_matrix_source": "Prepared handoff NPZ produced by prepare_yield_lab_data.py from the original 250,000-row CSV.",
+  "attached_raw_archive_status": {
+    "status": "truncated",
+    "archive_bytes_received": 18677760,
+    "expected_compressed_csv_bytes": 27292431,
+    "complete_rows_recovered": 171074,
+    "impact": "The site uses the intact 250,000-row prepared NPZ for browser modeling. Full-dataset audit figures come from the supplied audit artifact; extra checks not present there are labeled as recovered-row checks."
+  },
+  "scenario_notice": "Scenario targets are deterministic educational labels, not original measurements, validated fab recipes, or process-change instructions."
+}

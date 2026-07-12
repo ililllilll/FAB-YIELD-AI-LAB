@@ -1,0 +1,14 @@
+[
+  "Environment: humidity",
+  "Environment: particles",
+  "Equipment: age",
+  "Equipment: downtime",
+  "Equipment: maintenance",
+  "Normal variation",
+  "Recipe: RF power",
+  "Recipe: deposition rate",
+  "Recipe: etch rate",
+  "Recipe: gas flow",
+  "Recipe: pressure",
+  "Recipe: temperature"
+]

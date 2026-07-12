@@ -1,0 +1,72 @@
+{
+  "Recipe: temperature": {
+    "mean": 9.139502598770148,
+    "p95": 21.0,
+    "max": 21.0
+  },
+  "Recipe: pressure": {
+    "mean": 4.768394758508721,
+    "p95": 15.0,
+    "max": 15.0
+  },
+  "Recipe: RF power": {
+    "mean": 4.121727545711632,
+    "p95": 13.78425500388408,
+    "max": 15.0
+  },
+  "Recipe: gas flow": {
+    "mean": 2.4646797521688644,
+    "p95": 7.276364277008309,
+    "max": 11.274750149584486
+  },
+  "Recipe: deposition rate": {
+    "mean": 1.8364557202416325,
+    "p95": 5.603591836734694,
+    "max": 7.5
+  },
+  "Recipe: etch rate": {
+    "mean": 2.1711125510264,
+    "p95": 7.349632900000001,
+    "max": 7.5
+  },
+  "Environment: particles": {
+    "mean": 2.90516716103006,
+    "p95": 6.4957561367992165,
+    "max": 6.9804078431385115
+  },
+  "Environment: humidity": {
+    "mean": 0.9983218825866668,
+    "p95": 2.7075,
+    "max": 3.0
+  },
+  "Equipment: age": {
+    "mean": 1.3056832030174919,
+    "p95": 2.8084003098715824,
+    "max": 3.0
+  },
+  "Equipment: maintenance": {
+    "mean": 1.83857,
+    "p95": 4.0,
+    "max": 4.0
+  },
+  "Equipment: downtime": {
+    "mean": 0.7493835240000001,
+    "p95": 1.4235,
+    "max": 1.4985
+  },
+  "Interaction: high RF + low pressure": {
+    "mean": 0.10393094785703717,
+    "p95": 0.7874620246901954,
+    "max": 3.970116105882353
+  },
+  "Interaction: high temperature + low gas": {
+    "mean": 0.07711113022701332,
+    "p95": 0.5841179066666644,
+    "max": 2.9235103999999996
+  },
+  "Interaction: old equipment + maintenance required": {
+    "mean": 0.302244,
+    "p95": 3.0,
+    "max": 3.0
+  }
+}

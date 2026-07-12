@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#10263f">
+  <meta name="description" content="25만 개 공정 데이터로 수율을 예측하고, 원인을 추적하고, 조건을 개선하는 브라우저 기반 교육용 반도체 공정 데이터 실습 도구">
+  <title>FAB YIELD AI LAB</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <script type="module" src="assets/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">본문으로 바로가기</a>
+
+  <header class="site-header">
+    <div class="topbar shell">
+      <a class="brand" href="#audit" aria-label="FAB YIELD AI LAB 처음으로">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span><strong>FAB YIELD</strong><small>AI LAB</small></span>
+      </a>
+      <div class="topbar-status">
+        <span class="privacy-dot" aria-hidden="true"></span>
+        <span>브라우저 내부 실행 · 외부 전송 없음</span>
+      </div>
+    </div>
+
+    <div class="hero shell">
+      <div class="hero-copy">
+        <p class="eyebrow">SEMICONDUCTOR PROCESS DATA PRACTICUM</p>
+        <h1>25만 개 공정 데이터로 수율을 예측하고, <em>원인을 추적하고, 조건을 개선하다.</em></h1>
+        <p class="hero-lead">모델을 먼저 믿지 않습니다. 원본 타깃의 모순을 감사하고, 별도로 표시된 교육용 scenario에서만 예측·해석·what-if를 연결합니다.</p>
+        <div class="hero-badges" aria-label="데이터 트랙 구분">
+          <span class="badge badge-original">ORIGINAL DATA AUDIT</span>
+          <span class="badge badge-scenario">EDUCATIONAL SCENARIO LAB</span>
+        </div>
+      </div>
+      <div class="hero-visual" aria-label="데이터 흐름 요약">
+        <div class="flow-node flow-input"><small>PROCESS</small><strong>42</strong><span>사전 입력 feature</span></div>
+        <div class="flow-line" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="flow-core"><span>YIELD</span><strong>AI</strong><small>BASELINE FIRST</small></div>
+        <div class="flow-line" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="flow-node flow-output"><small>ROWS</small><strong>250K</strong><span>브라우저 학습</span></div>
+      </div>
+    </div>
+
+    <div class="facts-strip">
+      <div class="shell facts-grid">
+        <div><span>원본 크기</span><strong>250,000 × 45</strong></div>
+        <div><span>Functional &gt; Total</span><strong class="text-alert">29.8%</strong></div>
+        <div><span>계산·원본 수율 상관</span><strong class="text-alert">≈ 0.000</strong></div>
+        <div><span>원본 회귀 R² probe</span><strong class="text-alert">−0.007</strong></div>
+        <div><span>Scenario seed</span><strong>42 · 고정</strong></div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="lab-nav" id="lab-nav" aria-label="실습 메뉴">
+    <div class="shell nav-track" role="tablist" aria-label="FAB YIELD AI LAB 단계">
+      <button class="nav-step is-active" type="button" role="tab" aria-selected="true" aria-controls="view-audit" data-view="audit"><span>01</span> 데이터 품질 감사</button>
+      <button class="nav-step" type="button" role="tab" aria-selected="false" aria-controls="view-model" data-view="model"><span>02</span> 수율 AI 실습</button>
+      <button class="nav-step" type="button" role="tab" aria-selected="false" aria-controls="view-analysis" data-view="analysis"><span>03</span> 원인·공통성 분석</button>
+      <button class="nav-step" type="button" role="tab" aria-selected="false" aria-controls="view-whatif" data-view="whatif"><span>04</span> 조건 개선 챌린지</button>
+      <button class="nav-step" type="button" role="tab" aria-selected="false" aria-controls="view-knowledge" data-view="knowledge"><span>05</span> 공정 데이터 지식</button>
+    </div>
+  </nav>
+
+  <main id="main-content" class="shell main-shell">
+    <section class="view-panel is-active" id="view-audit" role="tabpanel" data-view-panel="audit">
+      <div class="section-heading">
+        <div><p class="step-kicker">01 · ORIGINAL DATA AUDIT</p><h2>AI보다 먼저, 타깃을 의심합니다.</h2></div>
+        <p>필드 이름이 그럴듯해도 값의 관계와 생성 시점이 맞지 않으면 모델 성능은 의미가 없습니다. 원하는 검사를 골라 감사 결과를 재현해 보세요.</p>
+      </div>
+
+      <div class="notice notice-original" role="note">
+        <span class="notice-icon" aria-hidden="true">!</span>
+        <div><strong>원본 수율의 낮은 성능은 숨기지 않는 학습 결과입니다.</strong><p>공정·환경·설비 사전 변수만 사용하면 원본 Yield_Percentage 회귀와 Pass/Fail 분류가 기준선을 의미 있게 넘지 못했습니다.</p></div>
+      </div>
+
+      <div class="audit-layout">
+        <aside class="control-card audit-controls">
+          <div class="card-title-row"><div><p class="micro-label">AUDIT QUEUE</p><h3>검사 항목 선택</h3></div><button class="text-button" id="audit-select-all" type="button">전체 선택</button></div>
+          <fieldset class="check-list" id="audit-check-list">
+            <label><input type="checkbox" value="shape" checked><span><strong>크기·결측</strong><small>행·열, Defect_Type 결측</small></span></label>
+            <label><input type="checkbox" value="dies" checked><span><strong>die 논리 모순</strong><small>Functional_Dies &gt; Total_Dies</small></span></label>
+            <label><input type="checkbox" value="yield" checked><span><strong>수율 정의 일치</strong><small>계산 수율 vs 원본 수율</small></span></label>
+            <label><input type="checkbox" value="time" checked><span><strong>시간 필드 일치</strong><small>Timestamp vs 월·분기·요일</small></span></label>
+            <label><input type="checkbox" value="critical"><span><strong>결함 flag 의미</strong><small>Severity vs Critical flag</small></span></label>
+            <label><input type="checkbox" value="missing"><span><strong>결함 유형 결측 구조</strong><small>Defect_Type vs Defect_Count</small></span></label>
+            <label><input type="checkbox" value="duplicate"><span><strong>중복·식별자 반복</strong><small>완전 행·Wafer·Batch</small></span></label>
+            <label><input type="checkbox" value="signal" checked><span><strong>타깃 학습 신호 probe</strong><small>기준선 vs Extra Trees</small></span></label>
+          </fieldset>
+          <button class="button button-primary button-block" id="run-audit" type="button">선택한 데이터 감사 실행</button>
+          <div class="mini-progress is-hidden" id="audit-progress" aria-live="polite">
+            <div><span id="audit-progress-label">감사 준비</span><strong id="audit-progress-value">0%</strong></div>
+            <span class="progress-track"><i id="audit-progress-bar"></i></span>
+          </div>
+        </aside>
+
+        <div class="results-card audit-results">
+          <div class="card-title-row"><div><p class="micro-label">QUALITY GATE</p><h3>데이터 감사 판정</h3></div><span class="status-pill status-wait" id="audit-status">실행 전</span></div>
+          <div class="audit-empty" id="audit-empty"><span aria-hidden="true">⌁</span><p>왼쪽에서 검사 항목을 선택하고 실행하면<br>근거·수치·모델링 영향을 구분해 표시합니다.</p></div>
+          <div class="audit-result-list is-hidden" id="audit-result-list" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="subsection-heading"><div><p class="micro-label">FEATURE TIMELINE</p><h3>변수 역할을 예측 시점으로 구분하기</h3></div><p>같은 열이라도 언제 생성됐는지가 누수 여부를 결정합니다.</p></div>
+      <div class="role-pipeline" aria-label="변수 역할 파이프라인">
+        <article class="role-card role-id"><span>IDENTIFIER</span><h4>식별자</h4><p>Wafer_ID · Batch_ID</p><small>기본 제외</small></article>
+        <article class="role-card role-input"><span>BEFORE / DURING</span><h4>공정·환경·설비 입력</h4><p>온도 · 압력 · RF · 습도 · 설비 상태</p><small>기본 모델 입력</small></article>
+        <article class="role-card role-output"><span>AFTER INSPECTION</span><h4>검사 후 결과</h4><p>Inspection · Defect · Roughness</p><small>누수 위험 · 기본 제외</small></article>
+        <article class="role-card role-target"><span>TARGET / OUTCOME</span><h4>타깃·결과</h4><p>Yield · Pass/Fail · Functional Dies</p><small>입력 사용 금지</small></article>
+      </div>
+
+      <div class="leakage-lab">
+        <div class="leakage-copy"><p class="micro-label">LEAKAGE FINDER</p><h3>공정 시작 전에 수율을 예측한다면?</h3><p>아래에서 기본 모델 입력으로 사용해도 되는 변수만 선택해 보세요. 정답은 변수명보다 <strong>생성 시점</strong>으로 판단합니다.</p><div class="quiz-feedback" id="leakage-feedback" aria-live="polite">아직 채점하지 않았습니다.</div></div>
+        <div class="leakage-options" id="leakage-options">
+          <label><input type="checkbox" value="Process_Temperature_C"><span>공정 온도</span><small>설정값</small></label>
+          <label><input type="checkbox" value="Equipment_Age_Years"><span>설비 노후도</span><small>사전 정보</small></label>
+          <label><input type="checkbox" value="Cleanroom_Humidity"><span>클린룸 습도</span><small>환경 입력</small></label>
+          <label><input type="checkbox" value="Fab_ID"><span>Fab_ID</span><small>그룹 정보</small></label>
+          <label><input type="checkbox" value="Timestamp"><span>Timestamp</span><small>공정 시점</small></label>
+          <label><input type="checkbox" value="Wafer_ID"><span>Wafer_ID</span><small>직접 식별자</small></label>
+          <label><input type="checkbox" value="Inspection_Score"><span>Inspection Score</span><small>검사 후</small></label>
+          <label><input type="checkbox" value="Defect_Count"><span>Defect Count</span><small>검사 후</small></label>
+          <label><input type="checkbox" value="Functional_Dies"><span>Functional Dies</span><small>수율 결과</small></label>
+          <label><input type="checkbox" value="Yield_Percentage"><span>Yield Percentage</span><small>정답</small></label>
+          <button class="button button-secondary" id="check-leakage" type="button">선택 채점하기</button>
+        </div>
+      </div>
+
+      <div class="source-note">
+        <strong>출처와 범위</strong>
+        <p>출처: <a href="https://www.kaggle.com/datasets/roshaaann30/semiconductor-yield-analytics-dataset" target="_blank" rel="noopener noreferrer">Kaggle · Semiconductor Yield Analytics Dataset</a>. 제공 파일만으로 실제 fab 실측 데이터임을 확인할 수 없어 그렇게 표현하지 않습니다. 제공 ZIP에 라이선스 메타데이터가 없어 재사용 전 원문 페이지의 현재 조건을 확인해야 합니다.</p>
+        <p class="scope-warning">이번에 전달된 원본 ZIP은 CSV 뒷부분이 잘려 171,074개 완전 행까지만 복구됐습니다. 25만 행 전체 수치는 인계 ZIP의 감사 산출물, 브라우저 모델은 온전한 25만 행 prepared NPZ를 사용합니다. 추가 감사 항목은 ‘복구 행 점검’으로 별도 표기됩니다.</p>
+      </div>
+    </section>
+
+    <section class="view-panel" id="view-model" role="tabpanel" data-view-panel="model" hidden>
+      <div class="section-heading">
+        <div><p class="step-kicker">02 · BROWSER MODEL LAB</p><h2>기준선과 함께 보는 수율 AI</h2></div>
+        <p>모델·분할·학습 규모를 선택하면 사용자의 브라우저에서 회귀와 저수율 분류를 실제로 학습합니다.</p>
+      </div>
+
+      <div class="model-layout">
+        <aside class="control-card model-controls">
+          <p class="micro-label">EXPERIMENT SETUP</p>
+          <h3>실험 구성</h3>
+
+          <fieldset class="field-group">
+            <legend>타깃 트랙 <span class="help" data-tooltip="원본과 교육용 타깃은 절대 혼합하지 않습니다." tabindex="0">?</span></legend>
+            <div class="segmented segmented-track">
+              <label class="segment-original"><input type="radio" name="target-mode" value="original"><span>원본 타깃 검증</span></label>
+              <label class="segment-scenario"><input type="radio" name="target-mode" value="scenario" checked><span>교육용 scenario</span></label>
+            </div>
+          </fieldset>
+
+          <div class="mode-disclosure mode-scenario" id="target-disclosure">
+            <span>EDUCATIONAL</span><p>별도 Scenario_Yield_Percentage를 학습합니다. 실제 측정 수율이나 실제 recipe가 아닙니다.</p>
+          </div>
+
+          <div class="form-grid">
+            <label class="field"><span>모델</span><select id="model-select"><option value="extra_trees">Extra Trees</option><option value="random_forest">Random Forest</option></select></label>
+            <label class="field"><span>분할</span><select id="split-select"><option value="time">시간 분할 · 기본</option><option value="random">랜덤 분할 · 비교</option></select></label>
+          </div>
+
+          <fieldset class="field-group preset-group">
+            <legend>학습 모드</legend>
+            <label><input type="radio" name="preset" value="quick" checked><span><strong>QUICK</strong><small>학습 2만 · 테스트 2만 · 36 trees</small></span></label>
+            <label><input type="radio" name="preset" value="standard"><span><strong>STANDARD</strong><small>학습 8만 · 테스트 5만 · 80 trees</small></span></label>
+            <label><input type="radio" name="preset" value="full"><span><strong>FULL</strong><small>전체 split · 110 trees · 고메모리</small></span></label>
+          </fieldset>
+
+          <div class="seed-row"><span>Random seed</span><strong>42 · 고정</strong></div>
+          <div class="button-stack">
+            <button class="button button-primary button-block" id="run-model" type="button">회귀 + 분류 모델 실행</button>
+            <div><button class="button button-ghost" id="stop-model" type="button" disabled>분석 중단</button><button class="button button-ghost" id="reset-model" type="button">초기화</button></div>
+          </div>
+        </aside>
+
+        <div class="model-workspace">
+          <div class="runtime-card" id="runtime-card">
+            <div class="runtime-head"><div><span class="runtime-pulse" aria-hidden="true"></span><strong id="runtime-title">실행 대기</strong></div><output id="runtime-percent">0%</output></div>
+            <div class="progress-track progress-large"><i id="runtime-bar"></i></div>
+            <p id="runtime-detail">설정을 확인하고 모델 실행을 눌러 주세요.</p>
+            <div class="runtime-meta" id="runtime-meta">Module Worker · Pyodide ES module · 브라우저 내부 계산</div>
+            <ol class="runtime-log" id="runtime-log" aria-live="polite"></ol>
+          </div>
+
+          <div class="error-card is-hidden" id="error-card" role="alert">
+            <div><span aria-hidden="true">!</span><div><p class="micro-label">EXECUTION ERROR</p><h3 id="error-title">분석을 실행하지 못했습니다.</h3></div></div>
+            <dl><div><dt>실패 단계</dt><dd id="error-stage">—</dd></div><div><dt>요청 URL</dt><dd id="error-url">—</dd></div><div><dt>원본 오류</dt><dd id="error-original">—</dd></div><div><dt>재시도</dt><dd id="error-retry">—</dd></div></dl>
+            <button class="button button-secondary" id="retry-model" type="button">같은 설정으로 재시도</button>
+          </div>
+
+          <div class="model-empty" id="model-empty">
+            <div class="model-empty-graphic" aria-hidden="true"><i></i><i></i><i></i><span>R²</span></div>
+            <h3>결과는 기준선부터 시작합니다.</h3>
+            <p>회귀는 평균 예측 MAE, 분류는 다수 클래스 Accuracy와 ROC-AUC 0.5를 함께 표시합니다.</p>
+          </div>
+
+          <div class="model-results is-hidden" id="model-results" aria-live="polite">
+            <div class="verdict-card" id="model-verdict"><span id="verdict-label">판정</span><div><h3 id="verdict-title"></h3><p id="verdict-detail"></p></div></div>
+
+            <div class="metric-section">
+              <div class="metric-heading"><h3>수율 회귀</h3><span id="regression-target-label">Target</span></div>
+              <div class="metric-grid metric-grid-five">
+                <article><span>기준선 MAE</span><strong id="metric-baseline-mae">—</strong><small>학습 평균 예측</small></article>
+                <article class="metric-focus"><span>모델 MAE</span><strong id="metric-model-mae">—</strong><small>낮을수록 좋음</small></article>
+                <article><span>RMSE</span><strong id="metric-rmse">—</strong><small>큰 오차 가중</small></article>
+                <article><span>R²</span><strong id="metric-r2">—</strong><small>0은 평균 기준선 수준</small></article>
+                <article><span>실행 시간</span><strong id="metric-elapsed">—</strong><small>브라우저 측정</small></article>
+              </div>
+            </div>
+
+            <div class="metric-section">
+              <div class="metric-heading"><h3>저수율·Fail 분류</h3><span id="classification-target-label">Target</span></div>
+              <div class="metric-grid metric-grid-seven">
+                <article><span>Accuracy</span><strong id="metric-accuracy">—</strong><small id="metric-baseline-accuracy">기준선 —</small></article>
+                <article><span>ROC-AUC</span><strong id="metric-roc">—</strong><small>기준선 0.500</small></article>
+                <article class="metric-focus"><span>PR-AUC</span><strong id="metric-pr">—</strong><small id="metric-baseline-pr">기준선 —</small></article>
+                <article><span>Recall</span><strong id="metric-recall">—</strong><small>저수율 검출률</small></article>
+                <article><span>Precision</span><strong id="metric-precision">—</strong><small>경보 적중률</small></article>
+                <article><span>F1</span><strong id="metric-f1">—</strong><small>정밀도·재현율 조화</small></article>
+                <article class="confusion-card"><span>혼동행렬</span><div class="confusion-grid" id="confusion-grid"></div></article>
+              </div>
+            </div>
+
+            <div class="download-panel">
+              <div><p class="micro-label">LAB OUTPUT</p><h3>실습 결과 저장</h3><p>민감한 원본 행렬은 포함하지 않고, 설정·지표·분석 후보·what-if 기록을 저장합니다.</p></div>
+              <div class="download-buttons">
+                <button class="button button-secondary" id="download-json" type="button">결과 JSON</button>
+                <button class="button button-secondary" id="download-csv" type="button">wafer별 예측 CSV</button>
+                <button class="button button-dark" id="download-report" type="button">학생 요약 HTML 보고서</button>
+              </div>
+              <output class="sr-only" id="download-status" aria-live="polite"></output>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view-panel" id="view-analysis" role="tabpanel" data-view-panel="analysis" hidden>
+      <div class="section-heading">
+        <div><p class="step-kicker">03 · ASSOCIATION &amp; COMMONALITY</p><h2>원인 확정이 아닌, 점검 후보 좁히기</h2></div>
+        <p>중요도·분포 차이·공통 설비를 연결하되, 모든 표현을 추가 검증 후보와 DOE 후보로 제한합니다.</p>
+      </div>
+
+      <div class="analysis-locked" id="analysis-locked">
+        <span>MODEL REQUIRED</span><h3>먼저 ‘02 수율 AI 실습’에서 모델을 실행해 주세요.</h3><p>학습 결과가 생기면 같은 모델을 이용해 전역·개별·공통성 분석이 활성화됩니다.</p><button class="button button-primary" type="button" data-go-view="model">모델 실습으로 이동</button>
+      </div>
+
+      <div class="analysis-content is-hidden" id="analysis-content">
+        <div class="analysis-grid two-columns">
+          <article class="chart-card">
+            <div class="chart-heading"><div><p class="micro-label">GLOBAL IMPORTANCE</p><h3>전역 feature importance</h3></div><span class="candidate-badge">점검 후보</span></div>
+            <p>회귀·분류 tree importance의 정규화 평균입니다. 인과효과가 아닙니다.</p>
+            <canvas id="importance-chart" data-height="420" aria-label="전역 feature importance 막대 차트"></canvas>
+            <div class="chart-table" id="importance-table"></div>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-heading"><div><p class="micro-label">MODEL vs RULE</p><h3>교육용 penalty와 모델 중요도</h3></div><span class="scenario-only">SCENARIO ONLY</span></div>
+            <p>교육용 생성 규칙의 평균 penalty와 모델 중요도 방향이 맞는지 비교합니다.</p>
+            <canvas id="ground-truth-chart" data-height="420" aria-label="교육용 규칙 penalty와 모델 중요도 비교 차트"></canvas>
+            <div class="chart-empty-note is-hidden" id="ground-truth-note">원본 타깃 모드에서는 교육용 ground truth와 비교하지 않습니다.</div>
+          </article>
+        </div>
+
+        <div class="analysis-grid two-columns">
+          <article class="chart-card case-card">
+            <div class="chart-heading"><div><p class="micro-label">LOCAL CANDIDATES</p><h3>개별 wafer 주요 기여 요인</h3></div><span class="candidate-badge">중앙값 대체법</span></div>
+            <label class="field"><span>대표 사례 선택</span><select id="analysis-case-select"></select></label>
+            <div class="case-summary" id="case-summary"></div>
+            <canvas id="case-chart" data-height="380" aria-label="개별 사례 모델 기여 후보 차트"></canvas>
+            <p class="method-note">한 feature만 학습 중앙값으로 바꿨을 때의 예측 변화입니다. SHAP이나 인과효과가 아닙니다.</p>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-heading"><div><p class="micro-label">DISTRIBUTION SHIFT</p><h3>정상군 vs 저수율군 분포</h3></div><span class="candidate-badge">중앙값 비교</span></div>
+            <p>중요 feature의 두 그룹 중앙값과 사분위 범위를 비교합니다.</p>
+            <canvas id="distribution-chart" data-height="380" aria-label="정상군과 저수율군 중앙값 비교 차트"></canvas>
+            <div class="chart-table" id="distribution-table"></div>
+          </article>
+        </div>
+
+        <div class="subsection-heading"><div><p class="micro-label">COMMONALITY</p><h3>Fab · Line · Equipment · Material 비교</h3></div><p>저수율 비율이 높은 그룹부터 표시하며 최소 표본 수를 적용합니다.</p></div>
+        <div class="commonality-grid" id="commonality-grid"></div>
+
+        <div class="analysis-grid two-columns">
+          <article class="chart-card">
+            <div class="chart-heading"><div><p class="micro-label">TIME TRACE</p><h3>월별 저수율 비율</h3></div><span class="candidate-badge">추세 후보</span></div>
+            <canvas id="time-chart" data-height="290" aria-label="월별 저수율 비율 선 차트"></canvas>
+          </article>
+          <article class="chart-card">
+            <div class="chart-heading"><div><p class="micro-label">CAUSE PARETO</p><h3>교육용 저수율 원인 Pareto</h3></div><span class="scenario-only">SCENARIO ONLY</span></div>
+            <canvas id="pareto-chart" data-height="320" aria-label="교육용 원인 Pareto 차트"></canvas>
+            <div class="chart-empty-note is-hidden" id="pareto-note">원본 타깃에는 검증된 원인 label이 없어 Pareto를 만들지 않습니다.</div>
+          </article>
+        </div>
+
+        <div class="batch-commonality">
+          <div><p class="micro-label">PREVIEW SAMPLE CHECK</p><h3>Batch · Equipment 공통성</h3><p>원본 행 식별자는 기본 모델에서 제외했습니다. 이 표는 별도 2,000행 human-readable preview만 사용하므로 전체 fab 결론이 아니라 로그 확인 후보입니다.</p></div>
+          <div class="preview-table" id="preview-commonality"></div>
+        </div>
+
+        <div class="doe-panel">
+          <div><p class="micro-label">NEXT EVIDENCE</p><h3>추가 점검 데이터 · DOE 후보</h3></div>
+          <div class="doe-grid" id="doe-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view-panel" id="view-whatif" role="tabpanel" data-view-panel="whatif" hidden>
+      <div class="section-heading">
+        <div><p class="step-kicker">04 · EDUCATIONAL WHAT-IF</p><h2>최소 변경으로 예측 수율 개선하기</h2></div>
+        <p>한 사례의 조건을 바꾸고 예측 변화와 변경 패널티를 함께 봅니다. 실제 공정 recipe 처방이 아닙니다.</p>
+      </div>
+
+      <div class="notice notice-scenario" role="note">
+        <span class="notice-icon" aria-hidden="true">EDU</span>
+        <div><strong>모델 기반 교육용 what-if</strong><p>가상 scenario label을 학습한 모델의 반응입니다. 실제 설비 변경 전에는 공정 한계, 안전 검토, 추가 계측과 DOE가 필요합니다.</p></div>
+      </div>
+
+      <div class="whatif-locked" id="whatif-locked">
+        <span>SCENARIO MODEL REQUIRED</span><h3>교육용 scenario 모델을 먼저 실행해 주세요.</h3><p>원본 타깃 모드에서는 신뢰할 학습 신호가 없으므로 조건 개선 기능을 활성화하지 않습니다.</p><button class="button button-primary" type="button" data-go-view="model">Scenario 모델 실행하기</button>
+      </div>
+
+      <div class="whatif-layout is-hidden" id="whatif-content">
+        <aside class="whatif-controls">
+          <div class="whatif-case-picker"><label class="field"><span>대표 wafer 사례</span><select id="whatif-case-select"></select></label><button class="text-button" id="restore-whatif" type="button">원래 조건 복원</button></div>
+          <div class="slider-list" id="slider-list">
+            <label class="slider-field" data-key="temperature"><span><strong>공정 온도</strong><output></output></span><input type="range" min="300" max="900" step="1"><small>°C</small></label>
+            <label class="slider-field" data-key="pressure"><span><strong>공정 압력</strong><output></output></span><input type="range" min="100" max="5000" step="10"><small>Pa</small></label>
+            <label class="slider-field" data-key="rf_power"><span><strong>RF Power</strong><output></output></span><input type="range" min="100" max="5000" step="10"><small>W</small></label>
+            <label class="slider-field" data-key="gas_flow"><span><strong>Gas Flow</strong><output></output></span><input type="range" min="10" max="500" step="1"><small>rate</small></label>
+            <label class="slider-field" data-key="deposition"><span><strong>증착률</strong><output></output></span><input type="range" min="0.1" max="10" step="0.1"><small>rate</small></label>
+            <label class="slider-field" data-key="etch"><span><strong>식각률</strong><output></output></span><input type="range" min="0.1" max="15" step="0.1"><small>rate</small></label>
+            <label class="slider-field" data-key="humidity"><span><strong>클린룸 습도</strong><output></output></span><input type="range" min="30" max="60" step="0.1"><small>%</small></label>
+            <label class="slider-field" data-key="particles"><span><strong>입자 수</strong><output></output></span><input type="range" min="0" max="500" step="1"><small>count</small></label>
+            <label class="select-field" data-key="maintenance"><span>유지보수 상태</span><select><option value="Normal">Normal</option><option value="Scheduled">Scheduled</option><option value="Required">Required</option></select></label>
+          </div>
+        </aside>
+
+        <div class="whatif-results">
+          <div class="yield-comparison">
+            <article><span>현재 예측 수율</span><strong id="whatif-before">—</strong><div class="yield-meter"><i id="whatif-before-bar"></i></div><small id="whatif-before-risk">저수율 확률 —</small></article>
+            <div class="comparison-arrow" aria-hidden="true">→</div>
+            <article class="after"><span>변경 후 예측 수율</span><strong id="whatif-after">—</strong><div class="yield-meter"><i id="whatif-after-bar"></i></div><small id="whatif-after-risk">저수율 확률 —</small></article>
+          </div>
+
+          <div class="score-card">
+            <div><span>개선 점수</span><strong id="whatif-score">—</strong><small>높을수록 적은 변경으로 큰 개선</small></div>
+            <div class="score-formula"><code>Δ 예측 수율 − 변수 수 패널티 − 변경량 패널티</code></div>
+            <dl><div><dt>예측 증가량</dt><dd id="whatif-delta">—</dd></div><div><dt>변경 변수</dt><dd id="whatif-count">—</dd></div><div><dt>변수 수 패널티</dt><dd id="whatif-count-penalty">—</dd></div><div><dt>변경량 패널티</dt><dd id="whatif-magnitude-penalty">—</dd></div></dl>
+          </div>
+
+          <div class="change-log"><div class="card-title-row"><div><p class="micro-label">CHANGE LOG</p><h3>변경 조건</h3></div><span id="whatif-status" class="status-pill status-wait">대기</span></div><ul id="whatif-change-list"><li>사례를 불러오는 중입니다.</li></ul></div>
+          <p class="whatif-warning">이 결과를 실제 recipe, setpoint, 설비 조작 지시로 사용하지 마세요. 모델이 학습 범위 밖으로 외삽할 수 있으며, 실제 공정은 여기에 없는 변수와 제약을 포함합니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="view-panel" id="view-knowledge" role="tabpanel" data-view-panel="knowledge" hidden>
+      <div class="section-heading">
+        <div><p class="step-kicker">05 · PROCESS DATA KNOWLEDGE</p><h2>모델 수치 뒤의 공정 데이터 개념</h2></div>
+        <p>실습 중 만난 용어를 수율 정의 → 검증 → 해석 → SPC·DOE 연결 순서로 정리했습니다.</p>
+      </div>
+      <div class="knowledge-tools"><label class="search-field"><span class="sr-only">지식 검색</span><input id="knowledge-search" type="search" placeholder="예: 데이터 누수, commonality, DOE" autocomplete="off"><i aria-hidden="true">⌕</i></label><span id="knowledge-count">11개 개념</span></div>
+      <div class="knowledge-grid" id="knowledge-grid"></div>
+      <div class="knowledge-flow">
+        <div><span>01</span><strong>Target audit</strong><small>정의·일관성</small></div><i aria-hidden="true">→</i>
+        <div><span>02</span><strong>Baseline</strong><small>최소 성능</small></div><i aria-hidden="true">→</i>
+        <div><span>03</span><strong>Candidate</strong><small>중요도·공통성</small></div><i aria-hidden="true">→</i>
+        <div><span>04</span><strong>SPC / DOE</strong><small>추가 검증</small></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-grid">
+      <div><a class="brand footer-brand" href="#audit"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span><strong>FAB YIELD</strong><small>AI LAB</small></span></a><p>데이터를 외부로 보내지 않는 정적 GitHub Pages 교육 도구</p></div>
+      <div><strong>두 트랙을 혼합하지 않습니다.</strong><span class="badge badge-original">ORIGINAL AUDIT</span><span class="badge badge-scenario">EDUCATIONAL SCENARIO</span></div>
+      <div><strong>Source</strong><a href="https://www.kaggle.com/datasets/roshaaann30/semiconductor-yield-analytics-dataset" target="_blank" rel="noopener noreferrer">Kaggle dataset page ↗</a><small>실제 fab 실측·라이선스는 제공 파일만으로 단정하지 않음</small></div>
+    </div>
+  </footer>
+
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

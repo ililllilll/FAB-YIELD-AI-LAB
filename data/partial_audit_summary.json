@@ -1,0 +1,26 @@
+{
+  "scope": "171,074 complete rows recovered from the truncated attached raw CSV",
+  "complete_row_duplicates": 0,
+  "wafer_id_duplicate_occurrences": 122688,
+  "batch_id_duplicate_occurrences": 166074,
+  "functional_gt_total_rate": 0.2984205666,
+  "calculated_vs_original_yield_correlation": -0.0004211461,
+  "calculated_vs_original_yield_mae_pp": 48.1816919,
+  "defect_type_missing_rows": 28296,
+  "defect_type_missing_rate": 0.165402,
+  "defect_count_mean_when_type_missing": 24.6125,
+  "defect_count_mean_when_type_present": 24.5055,
+  "defect_count_zero_rate_when_type_missing": 0.02000,
+  "defect_count_zero_rate_when_type_present": 0.02010,
+  "critical_flag_rate_by_severity": {
+    "Critical": 0.10136,
+    "High": 0.10205,
+    "Medium": 0.09910,
+    "Low": 0.09905
+  },
+  "interpretation": [
+    "No complete-row duplicates were found in the recovered portion, but repeated Wafer_ID and Batch_ID values are common and must not be treated as independent identifiers without checking their semantics.",
+    "Critical_Defect_Flag was near 10% in every severity group, so it did not align specifically with the Critical severity label in the recovered portion.",
+    "Defect_Type missingness was not explained by Defect_Count being zero; count distributions were nearly unchanged."
+  ]
+}

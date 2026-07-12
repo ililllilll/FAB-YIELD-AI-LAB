@@ -1,0 +1,83 @@
+{
+  "original_audit": {
+    "rows": 250000,
+    "columns": 45,
+    "defect_type_missing_rows": 41237,
+    "defect_type_missing_rate": 0.164948,
+    "functional_gt_total_rows": 74485,
+    "functional_gt_total_rate": 0.29794,
+    "calculated_vs_original_yield_corr": -0.00033599162247524567,
+    "calculated_vs_original_yield_mae_pp": 48.18356334380835,
+    "timestamp_month_match_rate": 1.0,
+    "timestamp_quarter_match_rate": 1.0,
+    "timestamp_day_match_rate": 1.0,
+    "pass_rate": 0.900696,
+    "fail_rate": 0.099304
+  },
+  "scenario": {
+    "seed": 42,
+    "label_warning": "Educational synthetic scenario labels; not original fab measurements or real recipes.",
+    "yield_mean": 82.26472711199999,
+    "yield_std": 5.790224716821725,
+    "low_yield_threshold": 80.0,
+    "low_yield_rate": 0.339636,
+    "cause_counts": {
+      "Recipe: temperature": 121214,
+      "Recipe: pressure": 48064,
+      "Recipe: RF power": 36234,
+      "Environment: particles": 13486,
+      "Recipe: gas flow": 11801,
+      "Recipe: etch rate": 9538,
+      "Recipe: deposition rate": 5085,
+      "Equipment: maintenance": 3832,
+      "Equipment: age": 444,
+      "Environment: humidity": 289,
+      "Normal variation": 8,
+      "Equipment: downtime": 5
+    },
+    "time_split": {
+      "train_years": [
+        2023,
+        2024
+      ],
+      "test_years": [
+        2025
+      ]
+    },
+    "material_windows": {
+      "Silicon": {
+        "temperature": 430.0,
+        "pressure": 2200.0,
+        "rf_power": 2100.0,
+        "gas_flow": 250.0,
+        "deposition": 4.8,
+        "etch": 7.0
+      },
+      "SOI": {
+        "temperature": 500.0,
+        "pressure": 2500.0,
+        "rf_power": 2400.0,
+        "gas_flow": 270.0,
+        "deposition": 5.4,
+        "etch": 6.2
+      },
+      "Silicon Carbide": {
+        "temperature": 750.0,
+        "pressure": 3000.0,
+        "rf_power": 3200.0,
+        "gas_flow": 320.0,
+        "deposition": 3.5,
+        "etch": 9.5
+      },
+      "Gallium Arsenide": {
+        "temperature": 350.0,
+        "pressure": 1800.0,
+        "rf_power": 1600.0,
+        "gas_flow": 220.0,
+        "deposition": 6.0,
+        "etch": 4.5
+      }
+    },
+    "formula": "clip(98 - 0.48 * sum(penalties) + Normal(0, 1.8), 50, 99.5)"
+  }
+}
