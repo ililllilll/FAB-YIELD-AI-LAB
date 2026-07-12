@@ -111,6 +111,7 @@
         <article class="role-card role-output"><span>AFTER INSPECTION</span><h4>검사 후 결과</h4><p>Inspection · Defect · Roughness</p><small>누수 위험 · 기본 제외</small></article>
         <article class="role-card role-target"><span>TARGET / OUTCOME</span><h4>타깃·결과</h4><p>Yield · Pass/Fail · Functional Dies</p><small>입력 사용 금지</small></article>
       </div>
+      <div class="feature-caution" role="note"><strong>Feature 해석 주의</strong><span><code>Fab_ID</code>, <code>Equipment_ID</code>, <code>Production_Line</code>은 크기·거리 의미가 없는 범주 코드입니다. <code>Downtime_Minutes</code>와 <code>Remaining_Equipment_Life</code>는 어느 시점에 확정되는 값인지 원본 설명만으로 불분명하므로 실제 적용 전 생성 시점을 확인해야 합니다.</span></div>
 
       <div class="leakage-lab">
         <div class="leakage-copy"><p class="micro-label">LEAKAGE FINDER</p><h3>공정 시작 전에 수율을 예측한다면?</h3><p>아래에서 기본 모델 입력으로 사용해도 되는 변수만 선택해 보세요. 정답은 변수명보다 <strong>생성 시점</strong>으로 판단합니다.</p><div class="quiz-feedback" id="leakage-feedback" aria-live="polite">아직 채점하지 않았습니다.</div></div>
@@ -132,14 +133,14 @@
       <div class="source-note">
         <strong>출처와 범위</strong>
         <p>출처: <a href="https://www.kaggle.com/datasets/roshaaann30/semiconductor-yield-analytics-dataset" target="_blank" rel="noopener noreferrer">Kaggle · Semiconductor Yield Analytics Dataset</a>. 제공 파일만으로 실제 fab 실측 데이터임을 확인할 수 없어 그렇게 표현하지 않습니다. 제공 ZIP에 라이선스 메타데이터가 없어 재사용 전 원문 페이지의 현재 조건을 확인해야 합니다.</p>
-        <p class="scope-warning">이번에 전달된 원본 ZIP은 CSV 뒷부분이 잘려 171,074개 완전 행까지만 복구됐습니다. 25만 행 전체 수치는 인계 ZIP의 감사 산출물, 브라우저 모델은 온전한 25만 행 prepared NPZ를 사용합니다. 추가 감사 항목은 ‘복구 행 점검’으로 별도 표기됩니다.</p>
+        <p class="scope-warning">전달된 원본 ZIP의 무결성 검사를 통과했고 CSV 250,000행 × 45열을 마지막 행까지 직접 확인했습니다. 이 화면의 감사 수치는 모두 전체 CSV에서 다시 계산했으며, 브라우저용 250,000행 NPZ도 동일 원본에서 재생성해 해시를 확인했습니다.</p>
       </div>
     </section>
 
     <section class="view-panel" id="view-model" role="tabpanel" data-view-panel="model" hidden>
       <div class="section-heading">
         <div><p class="step-kicker">02 · BROWSER MODEL LAB</p><h2>기준선과 함께 보는 수율 AI</h2></div>
-        <p>모델·분할·학습 규모를 선택하면 사용자의 브라우저에서 회귀와 저수율 분류를 실제로 학습합니다.</p>
+        <p>모델·분할·학습 규모를 선택하면 사용자의 브라우저에서 회귀와 선택한 모드의 분류 모델을 실제로 학습합니다.</p>
       </div>
 
       <div class="model-layout">
@@ -167,9 +168,10 @@
           <fieldset class="field-group preset-group">
             <legend>학습 모드</legend>
             <label><input type="radio" name="preset" value="quick" checked><span><strong>QUICK</strong><small>학습 2만 · 테스트 2만 · 36 trees</small></span></label>
-            <label><input type="radio" name="preset" value="standard"><span><strong>STANDARD</strong><small>학습 8만 · 테스트 5만 · 80 trees</small></span></label>
-            <label><input type="radio" name="preset" value="full"><span><strong>FULL</strong><small>전체 split · 110 trees · 고메모리</small></span></label>
+            <label><input type="radio" name="preset" value="standard"><span><strong>STANDARD</strong><small>학습 3.5만 · 테스트 2.5만 · 40 trees</small></span></label>
+            <label><input type="radio" name="preset" value="advanced"><span><strong>ADVANCED</strong><small>학습 5만 · 테스트 3만 · 48 trees</small></span></label>
           </fieldset>
+          <div class="preset-guidance" id="preset-guidance" role="note"><strong>브라우저 내부 실행</strong><span>STANDARD는 균형형, ADVANCED는 데스크톱 고메모리 환경에 적합합니다.</span></div>
 
           <div class="seed-row"><span>Random seed</span><strong>42 · 고정</strong></div>
           <div class="button-stack">
@@ -214,24 +216,25 @@
             </div>
 
             <div class="metric-section">
-              <div class="metric-heading"><h3>저수율·Fail 분류</h3><span id="classification-target-label">Target</span></div>
+              <div class="metric-heading"><h3 id="classification-heading">저수율 분류</h3><span id="classification-target-label">Target</span></div>
               <div class="metric-grid metric-grid-seven">
                 <article><span>Accuracy</span><strong id="metric-accuracy">—</strong><small id="metric-baseline-accuracy">기준선 —</small></article>
                 <article><span>ROC-AUC</span><strong id="metric-roc">—</strong><small>기준선 0.500</small></article>
                 <article class="metric-focus"><span>PR-AUC</span><strong id="metric-pr">—</strong><small id="metric-baseline-pr">기준선 —</small></article>
-                <article><span>Recall</span><strong id="metric-recall">—</strong><small>저수율 검출률</small></article>
+                <article><span>Recall</span><strong id="metric-recall">—</strong><small id="metric-recall-note">저수율 검출률</small></article>
                 <article><span>Precision</span><strong id="metric-precision">—</strong><small>경보 적중률</small></article>
                 <article><span>F1</span><strong id="metric-f1">—</strong><small>정밀도·재현율 조화</small></article>
                 <article class="confusion-card"><span>혼동행렬</span><div class="confusion-grid" id="confusion-grid"></div></article>
               </div>
+              <p class="metric-note">분류 다수 class 기준선은 <strong>학습 데이터 label 분포에서만</strong> 선택합니다. 테스트 positive rate는 PR-AUC 기준선과 평가에만 사용합니다.</p>
             </div>
 
             <div class="download-panel">
               <div><p class="micro-label">LAB OUTPUT</p><h3>실습 결과 저장</h3><p>민감한 원본 행렬은 포함하지 않고, 설정·지표·분석 후보·what-if 기록을 저장합니다.</p></div>
               <div class="download-buttons">
-                <button class="button button-secondary" id="download-json" type="button">결과 JSON</button>
-                <button class="button button-secondary" id="download-csv" type="button">wafer별 예측 CSV</button>
-                <button class="button button-dark" id="download-report" type="button">학생 요약 HTML 보고서</button>
+                <button class="button button-secondary" id="download-json" type="button" disabled>결과 JSON</button>
+                <button class="button button-secondary" id="download-csv" type="button" disabled>wafer별 예측 CSV</button>
+                <button class="button button-dark" id="download-report" type="button" disabled>학생 요약 HTML 보고서</button>
               </div>
               <output class="sr-only" id="download-status" aria-live="polite"></output>
             </div>
@@ -277,25 +280,25 @@
           </article>
 
           <article class="chart-card">
-            <div class="chart-heading"><div><p class="micro-label">DISTRIBUTION SHIFT</p><h3>정상군 vs 저수율군 분포</h3></div><span class="candidate-badge">중앙값 비교</span></div>
+            <div class="chart-heading"><div><p class="micro-label">DISTRIBUTION SHIFT</p><h3 id="distribution-heading">정상군 vs 저수율군 분포</h3></div><span class="candidate-badge">중앙값 비교</span></div>
             <p>중요 feature의 두 그룹 중앙값과 사분위 범위를 비교합니다.</p>
             <canvas id="distribution-chart" data-height="380" aria-label="정상군과 저수율군 중앙값 비교 차트"></canvas>
             <div class="chart-table" id="distribution-table"></div>
           </article>
         </div>
 
-        <div class="subsection-heading"><div><p class="micro-label">COMMONALITY</p><h3>Fab · Line · Equipment · Material 비교</h3></div><p>저수율 비율이 높은 그룹부터 표시하며 최소 표본 수를 적용합니다.</p></div>
+        <div class="subsection-heading"><div><p class="micro-label">COMMONALITY</p><h3>Fab · Line · Equipment · Material 비교</h3></div><p id="commonality-description">저수율 비율이 높은 그룹부터 표시하며 최소 표본 수를 적용합니다.</p></div>
         <div class="commonality-grid" id="commonality-grid"></div>
 
         <div class="analysis-grid two-columns">
           <article class="chart-card">
-            <div class="chart-heading"><div><p class="micro-label">TIME TRACE</p><h3>월별 저수율 비율</h3></div><span class="candidate-badge">추세 후보</span></div>
+            <div class="chart-heading"><div><p class="micro-label">TIME TRACE</p><h3 id="time-heading">월별 저수율 비율</h3></div><span class="candidate-badge">추세 후보</span></div>
             <canvas id="time-chart" data-height="290" aria-label="월별 저수율 비율 선 차트"></canvas>
           </article>
           <article class="chart-card">
-            <div class="chart-heading"><div><p class="micro-label">CAUSE PARETO</p><h3>교육용 저수율 원인 Pareto</h3></div><span class="scenario-only">SCENARIO ONLY</span></div>
-            <canvas id="pareto-chart" data-height="320" aria-label="교육용 원인 Pareto 차트"></canvas>
-            <div class="chart-empty-note is-hidden" id="pareto-note">원본 타깃에는 검증된 원인 label이 없어 Pareto를 만들지 않습니다.</div>
+            <div class="chart-heading"><div><p class="micro-label">PENALTY PARETO</p><h3>가상 penalty Pareto</h3></div><span class="scenario-only">SCENARIO ONLY</span></div>
+            <canvas id="pareto-chart" data-height="320" aria-label="교육용 지배 penalty Pareto 차트"></canvas>
+            <div class="chart-empty-note is-hidden" id="pareto-note">원본 타깃에는 검증된 penalty 또는 원인 label이 없어 Pareto를 만들지 않습니다.</div>
           </article>
         </div>
 

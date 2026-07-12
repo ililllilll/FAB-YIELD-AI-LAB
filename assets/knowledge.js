@@ -9,7 +9,7 @@ export const KNOWLEDGE_ITEMS = [
     title: "공정 입력과 검사 후 결과",
     tag: "Feature timing",
     summary: "모델 입력은 예측하려는 시점에 실제로 알 수 있었던 값이어야 합니다.",
-    detail: "온도, 압력, RF power, gas flow처럼 공정 전에 설정하거나 공정 중 취득하는 값과, defect count·inspection score처럼 검사가 끝난 뒤 생기는 결과는 역할이 다릅니다. 공정 시작 전에 수율을 예측한다면 검사 후 결과는 기본 입력에서 제외해야 합니다.",
+    detail: "온도, 압력, RF power, gas flow처럼 공정 전에 설정하거나 공정 중 취득하는 값과, defect count·inspection score처럼 검사가 끝난 뒤 생기는 결과는 역할이 다릅니다. Fab_ID·Equipment_ID·Production_Line은 크기나 거리 의미가 없는 범주 코드이며, Downtime_Minutes와 Remaining_Equipment_Life는 어느 시점에 확정되는 값인지 확인해야 합니다. 공정 시작 전에 수율을 예측한다면 검사 후 결과와 예측 시점 이후 값은 기본 입력에서 제외해야 합니다.",
   },
   {
     title: "데이터 누수",

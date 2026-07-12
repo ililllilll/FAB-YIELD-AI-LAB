@@ -1,97 +1,124 @@
-# DATA AUDIT
+# DATA AUDIT · 250,000행 전체 직접 감사
 
-## 1. 감사 범위와 증거 등급
+## 1. 감사 범위
 
-이번 전달 파일은 세 종류였습니다.
+이번 v1.2 최종본의 감사는 전달된 원본 ZIP을 직접 압축 해제하고 원본 CSV 전체를 읽어 계산했습니다.
 
-1. Kaggle 원본 ZIP
-2. 기존 WM811K AI LAB 참고 소스 ZIP
-3. 25만 행 prepared NPZ, 감사 JSON, scenario 생성 코드, 참조 모델 결과를 포함한 인계 ZIP
+| 항목 | 확인 결과 |
+|---|---|
+| ZIP 무결성 | 통과 |
+| ZIP 크기 | 27,293,645 bytes |
+| ZIP SHA-256 | `97058b1986552afd2128e894538c8c856c4be858ccbaa78af6ff5589d52b9554` |
+| CSV 크기 | 68,981,811 bytes |
+| CSV SHA-256 | `2871ac608684033e420a57f876291fe09992955afc57bc50b75add99d1fba2f0` |
+| CSV shape | 250,000행 × 45열 |
+| 마지막 행 | 정상 확인 |
 
-전달된 Kaggle 원본 ZIP은 중앙 디렉터리가 없고 두 번째 CSV 압축 stream이 끝나기 전에 잘린 불완전 파일이었습니다.
+모든 세부 수치는 `data/full_audit_summary.json`에 저장되어 있습니다.
 
-- 받은 archive 크기: 18,677,760 bytes
-- CSV header에 기록된 기대 압축 크기: 27,292,431 bytes
-- 복구된 CSV raw bytes: 47,205,241 bytes
-- 복구된 완전 행: 171,074행
+## 2. 결측과 중복
 
-따라서 감사 결과를 다음처럼 구분합니다.
-
-- **25만 행 전체 감사 산출물**: 인계 ZIP의 `03_DATA_AUDIT_REPORT.json`, `prepared_data/dataset_summary.json`, 참조 모델 결과
-- **복구 행 추가 점검**: 원본 ZIP에서 복구한 171,074개 완전 행으로 직접 계산한 severity/flag, missing 구조, 중복
-- **25만 행 브라우저 모델**: 온전한 `yield_lab_250k.npz`의 250,000행 × 42열을 직접 확인해 사용
-
-## 2. 25만 행 전체 감사 결과
-
-| 검사 | 결과 | 모델링 영향 |
-|---|---:|---|
-| 원본 shape | 250,000행 × 45열 | 규모·열 수 확인 |
-| `Defect_Type` 결측 | 41,237행, 16.4948% | 결측을 “결함 없음”으로 임의 대체 금지 |
-| 다른 열 결측 | 0행 | 결측 없음이 의미 일관성을 보장하지 않음 |
-| `Functional_Dies > Total_Dies` | 74,485행, 29.794% | 일반적인 die yield 관계와 모순, 정의 확인 필요 |
-| 계산 수율과 원본 수율 상관 | −0.00033599 | 같은 수율 개념이라고 보기 어려움 |
-| 계산 수율과 원본 수율 MAE | 48.1836%p | 값 차이가 매우 큼 |
-| Timestamp vs Month | 100% | 일치 |
-| Timestamp vs Quarter | 100% | 일치 |
-| Timestamp vs Day_of_Week | 100% | 일치 |
-| Pass 비율 | 90.0696% | 약 90:10 class imbalance |
-| Fail 비율 | 9.9304% | Accuracy 단독 해석 금지 |
-
-계산 수율은 `100 × Functional_Dies / Total_Dies`로 정의했습니다. 분모가 0인 행은 인계 감사 결과에서 보고되지 않았으나, 실제 재감사에서는 별도 확인해야 합니다.
-
-## 3. 원본 타깃 model probe
-
-인계 감사에서 공정·환경·설비 사전 변수만 사용한 Extra Trees sample probe 결과:
-
-| Task | Model | Baseline | 판정 |
-|---|---:|---:|---|
-| Yield 회귀 MAE | 10.0334 | 평균 기준선 10.0100 | 기준선보다 나쁨 |
-| Yield 회귀 R² | −0.0070 | 평균 예측은 약 0 | 학습 신호 없음 |
-| Fail ROC-AUC | 0.4858 | 0.5000 | 무작위 수준 |
-| Fail F1 at 0.5 | 0.0000 | 다수 class와 유사 | 희소 Fail 검출 실패 |
-| Accuracy | 0.90025 | 다수 class 0.90025 | 개선 없음 |
-
-최종 브라우저 QUICK 시간 분할을 직접 재실행한 결과도 원본 회귀 R² −0.025, ROC-AUC 약 0.520, Accuracy가 다수 class 기준선과 거의 같은 방향이었습니다. 표본과 모델 parameter에 따라 마지막 소수점은 달라져도 결론은 동일합니다.
-
-## 4. 171,074개 복구 행 추가 점검
-
-### Complete-row duplicate와 identifier 반복
-
-- 완전 행 전체 중복: 0
-- 중복으로 표시되는 `Wafer_ID` occurrence: 122,688
-- 중복으로 표시되는 `Batch_ID` occurrence: 166,074
-
-행 전체 중복이 없더라도 ID가 반복됩니다. 이는 batch 공통성 분석에는 사용할 수 있지만, ID 의미를 확인하지 않고 독립 wafer 식별자나 모델 feature로 사용하면 누수·과적합 위험이 있습니다.
-
-### `Critical_Defect_Flag` vs `Defect_Severity`
-
-| Severity | Flag=1 비율 |
+| 검사 | 결과 |
 |---|---:|
-| Critical | 10.136% |
-| High | 10.206% |
-| Medium | 9.914% |
-| Low | 9.907% |
+| 전체 결측 cell | 41,237개 |
+| `Defect_Type` 결측 | 41,237행, 16.4948% |
+| 다른 열 결측 | 0행 |
+| 완전 행 중복 | 0행 |
 
-Critical severity에서만 flag가 높지 않았고 모든 등급이 약 10%였습니다. `Critical_Defect_Flag`가 severity의 Critical을 직접 뜻한다고 가정할 근거가 없습니다.
-
-### `Defect_Type` missing vs `Defect_Count`
+`Defect_Type` 결측군과 존재군의 `Defect_Count`는 거의 같습니다.
 
 | 비교 | Type 결측 | Type 존재 |
 |---|---:|---:|
-| Defect_Count 평균 | 24.6125 | 24.5055 |
-| Defect_Count=0 비율 | 2.000% | 2.010% |
+| Defect_Count 평균 | 24.5309 | 24.5007 |
+| Defect_Count=0 비율 | 2.0516% | 2.0248% |
 
-결측은 Defect_Count가 0이어서 생긴 것으로 보이지 않습니다. 결측 type을 `No Defect`로 자동 대체하면 잘못된 의미를 만들 수 있습니다.
+따라서 결측을 `No Defect`로 자동 대체할 근거가 없습니다.
 
-## 5. 모델 사용 금지 또는 별도 검증 대상
+## 3. 식별자 반복
+
+| 식별자 | 고유값 | 반복 ID에 속한 행 | 최대 출현 수 |
+|---|---:|---:|---:|
+| Wafer_ID | 49,670 | 248,356 | 17 |
+| Batch_ID | 5,000 | 250,000 | 76 |
+| Equipment_ID | 1,000 | 250,000 | 300 |
+
+완전 행 중복은 없지만 ID는 반복됩니다. 공통성 분석에는 사용할 수 있으나 독립 표본 식별자 또는 모델 feature로 직접 넣으면 누수·과적합 위험이 있습니다.
+
+## 4. Functional Dies와 수율 논리
+
+| 검사 | 결과 |
+|---|---:|
+| `Functional_Dies > Total_Dies` | 74,485행, 29.794% |
+| `Functional_Dies = Total_Dies` | 112행 |
+| `Functional_Dies < Total_Dies` | 175,403행 |
+| 계산 수율 범위 | 4.0080% ~ 399.2000% |
+| 계산 수율과 원본 수율 상관 | −0.000336 |
+| 계산 수율과 원본 수율 MAE | 48.1836%p |
+
+계산 수율은 `100 × Functional_Dies / Total_Dies`로 정의했습니다. 약 30% 행에서 분자가 분모보다 크며 계산 수율 최대값이 399.2%이므로, 필드 정의를 확인하기 전 일반적인 die yield로 해석하면 안 됩니다.
+
+## 5. Yield와 Pass/Fail 관계
+
+| 구분 | 행 수 | 평균 Yield | 중앙값 |
+|---|---:|---:|---:|
+| Pass | 225,174 | 80.0271% | 80.02% |
+| Fail | 24,826 | 79.9591% | 79.84% |
+
+- Yield와 Fail 여부 상관: **−0.001760**
+- Yield 80% 기준과 Pass/Fail label 일치율: **50.0984%**
+- Pass인데 Yield 80% 미만인 행: **112,439행**
+- Fail인데 Yield 80% 이상인 행: **12,315행**
+
+Pass와 Fail의 평균 Yield가 거의 같고 80% 기준과도 사실상 무작위 수준으로 일치합니다. `Pass_Fail_Status`가 `Yield_Percentage`에서 직접 생성됐다고 보기 어렵습니다.
+
+## 6. Yield와 검사·결함·품질 결과 변수 관계
+
+| 변수 | Yield와 Pearson 상관 |
+|---|---:|
+| Inspection_Score | +0.002017 |
+| Surface_Roughness_nm | −0.000999 |
+| Thickness_Uniformity | −0.002472 |
+| Defect_Count | −0.002320 |
+| Defect_Density | +0.000366 |
+| Critical_Defect_Flag | +0.001338 |
+| Functional_Dies | +0.002469 |
+| Total_Dies | +0.002510 |
+| Process_Efficiency_Score | +0.004556 |
+| Quality_Risk_Score | +0.000534 |
+| Production_Cost_USD | +0.000374 |
+
+모두 절댓값 0.005 미만입니다. 수율, 결함, 검사, 품질 위험, 비용이 서로 독립적으로 생성됐을 가능성을 의심해야 합니다.
+
+## 7. Critical flag와 severity
+
+| Defect_Severity | 행 수 | Flag=1 비율 |
+|---|---:|---:|
+| Critical | 62,419 | 10.1299% |
+| High | 62,730 | 10.0972% |
+| Low | 62,212 | 9.9257% |
+| Medium | 62,639 | 9.8565% |
+
+모든 severity에서 약 10%로 비슷합니다. `Critical_Defect_Flag`가 `Critical` severity를 직접 뜻한다고 가정할 수 없습니다.
+
+## 8. 시간 필드
+
+- Timestamp vs Month: 100% 일치
+- Timestamp vs Quarter: 100% 일치
+- Timestamp vs Day_of_Week: 100% 일치
+- Timestamp 범위: 2023-01-01 00:03 ~ 2025-12-30 23:53
+
+시간 파생 필드는 내부적으로 일관됩니다.
+
+## 9. 모델링 영향
+
+기본 수율 예측 feature에서 다음을 제외합니다.
 
 - 직접 식별자: Wafer_ID, Batch_ID
-- 검사 후 결과: inspection, roughness, uniformity, defect 계열
+- 검사 후 결과: Inspection, Roughness, Uniformity, Defect 계열
 - 타깃·결과: Yield, Pass/Fail, Functional/Total Dies, efficiency, risk, cost
 
-이 열은 EDA와 감사에는 사용할 수 있지만 공정 전 수율 예측 기본 feature에는 포함하지 않습니다.
+원본 타깃은 높은 성능을 만들기 위한 데이터가 아니라 **학습 신호가 있는지 검증하는 Original Target Validation** 용도로만 사용합니다.
 
-## 6. 결론
+## 10. 결론
 
-원본 타깃에서 높은 예측 성능을 주장할 수 없습니다. 이는 웹사이트 구현 실패가 아니라 “AI 적용 전 타깃 정의, 생성 과정, 필드 논리, 예측 시점을 검증해야 한다”는 핵심 학습 결과입니다. 예측·해석·what-if 실습은 별도 표시된 교육용 scenario에서만 수행합니다.
-
+원본 파일 자체는 정상적으로 전달되었지만, 원본 변수들의 의미 관계는 신뢰하기 어렵습니다. 따라서 이 프로젝트의 핵심 학습은 “큰 데이터셋과 높은 모델 복잡도보다 먼저 타깃 정의, 필드 관계, 측정 시점, 데이터 생성 규칙을 검증해야 한다”는 것입니다.

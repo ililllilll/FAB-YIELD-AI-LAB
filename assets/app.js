@@ -2,9 +2,9 @@ import { horizontalBars, groupedBars, lineChart, paretoChart, clearChart } from 
 import { KNOWLEDGE_ITEMS, featureLabel, causeLabel } from "./knowledge.js";
 import { buildResultPayload, buildStudentReport } from "./report.js";
 
-const APP_BUILD = "1.0.0";
+const APP_BUILD = "1.2.0";
 const WORKER_URL = "workers/yield-worker.mjs";
-const EXPECTED_WORKER_BUILD = "1.0.0";
+const EXPECTED_WORKER_BUILD = "1.2.0";
 const STAGE_LABELS = {
   "pyodide-loader": "Pyodide ES module 연결",
   "pyodide-lock": "Pyodide 환경 정보 확인",
@@ -33,7 +33,7 @@ const STAGE_LABELS = {
 const state = {
   summary: null,
   provenance: null,
-  partialAudit: null,
+  fullAudit: null,
   featureNames: [],
   causeNames: [],
   groundTruth: {},
@@ -66,15 +66,19 @@ async function init() {
   bindAudit();
   bindModelControls();
   bindWhatIfControls();
+  applyResponsivePresetDefault();
+  updateTargetDisclosure();
+  updatePresetGuidance();
+  updateDownloadAvailability(false);
   renderKnowledge();
   bindKnowledgeSearch();
   initializeEmptyCharts();
 
   try {
-    const [summary, provenance, partialAudit, featureNames, causeNames, groundTruth, representatives, previewText] = await Promise.all([
+    const [summary, provenance, fullAudit, featureNames, causeNames, groundTruth, representatives, previewText] = await Promise.all([
       fetchJson("data/dataset_summary.json"),
       fetchJson("data/data_provenance.json"),
-      fetchJson("data/partial_audit_summary.json"),
+      fetchJson("data/full_audit_summary.json"),
       fetchJson("data/feature_names.json"),
       fetchJson("data/cause_names.json"),
       fetchJson("data/scenario_ground_truth.json"),
@@ -84,7 +88,7 @@ async function init() {
     Object.assign(state, {
       summary,
       provenance,
-      partialAudit,
+      fullAudit,
       featureNames,
       causeNames,
       groundTruth,
@@ -158,62 +162,70 @@ function bindAudit() {
 }
 
 function auditDefinitions() {
-  const full = state.summary?.original_audit || {};
-  const partial = state.partialAudit || {};
+  const audit = state.fullAudit || {};
+  const original = state.summary?.original_audit || {};
+  const missing = audit.defect_type_missing || {};
+  const duplicates = audit.duplicates || {};
+  const identifiers = audit.identifiers || {};
+  const critical = audit.critical_flag_by_severity || {};
+  const passFail = audit.pass_fail || {};
+  const passMean = passFail.yield_stats?.Pass?.mean;
+  const failMean = passFail.yield_stats?.Fail?.mean;
+  const scope = audit.scope || "250,000행 전체 CSV 직접 감사";
   return {
     shape: {
       tone: "review", icon: "45", title: "크기·결측 구조",
-      value: "250,000 × 45",
-      detail: `Defect_Type 결측 ${formatInt(full.defect_type_missing_rows)}행 (${formatPercent(full.defect_type_missing_rate)}), 다른 열 결측 0행. 결측 자체보다 생성 규칙을 확인해야 합니다.`,
-      scope: "25만 행 감사 산출물",
+      value: `${formatInt(audit.shape?.rows)} × ${formatInt(audit.shape?.columns)}`,
+      detail: `Defect_Type 결측 ${formatInt(missing.missing_rows)}행 (${formatPercent(missing.missing_rate)}), 그 외 열 결측 0행입니다. 결측의 의미는 별도로 확인해야 합니다.`,
+      scope,
     },
     dies: {
       tone: "fail", icon: "!", title: "Functional die 논리 모순",
-      value: formatPercent(full.functional_gt_total_rate),
-      detail: `${formatInt(full.functional_gt_total_rows)}행에서 Functional_Dies가 Total_Dies보다 큽니다. 일반적인 die yield 분자·분모 관계와 맞지 않아 필드 정의 확인 전 타깃에 사용하면 안 됩니다.`,
-      scope: "25만 행 감사 산출물",
+      value: formatPercent(audit.die_logic?.functional_gt_total_rate),
+      detail: `${formatInt(audit.die_logic?.functional_gt_total_rows)}행에서 Functional_Dies가 Total_Dies보다 큽니다. 계산 수율 범위도 ${formatNumber(audit.die_logic?.calculated_yield_min, 2)}~${formatNumber(audit.die_logic?.calculated_yield_max, 2)}%라 필드 정의 확인 전 타깃으로 사용하면 안 됩니다.`,
+      scope,
     },
     yield: {
       tone: "fail", icon: "≈0", title: "계산 수율과 원본 수율 불일치",
-      value: `r = ${formatNumber(full.calculated_vs_original_yield_corr, 4)}`,
-      detail: `100 × Functional_Dies / Total_Dies와 원본 Yield_Percentage의 MAE는 ${formatNumber(full.calculated_vs_original_yield_mae_pp, 2)}%p입니다. 같은 개념을 나타낸다고 보기 어렵습니다.`,
-      scope: "25만 행 감사 산출물",
+      value: `r = ${formatNumber(audit.die_logic?.calculated_yield_vs_original_corr, 4)}`,
+      detail: `100 × Functional_Dies / Total_Dies와 원본 Yield_Percentage의 MAE는 ${formatNumber(audit.die_logic?.calculated_yield_vs_original_mae_pp, 2)}%p입니다. Pass 평균 ${formatNumber(passMean, 3)}%, Fail 평균 ${formatNumber(failMean, 3)}%로 두 집단의 수율도 거의 같습니다.`,
+      scope,
     },
     time: {
       tone: "pass", icon: "✓", title: "Timestamp 파생 필드 일치",
       value: "100% 일치",
-      detail: `Month ${formatPercent(full.timestamp_month_match_rate)}, Quarter ${formatPercent(full.timestamp_quarter_match_rate)}, Day_of_Week ${formatPercent(full.timestamp_day_match_rate)}로 시간 파생 필드는 일관됩니다.`,
-      scope: "25만 행 감사 산출물",
+      detail: `Month ${formatPercent(audit.time_consistency?.month_match_rate)}, Quarter ${formatPercent(audit.time_consistency?.quarter_match_rate)}, Day_of_Week ${formatPercent(audit.time_consistency?.day_of_week_match_rate)}로 시간 파생 필드는 일관됩니다.`,
+      scope,
     },
     critical: {
       tone: "review", icon: "?", title: "Critical flag와 severity 정렬 점검",
       value: "약 10% / 모든 등급",
-      detail: "복구 행에서 Critical severity의 flag=1 비율은 10.14%, Low는 9.91%로 거의 같았습니다. flag가 Critical 등급을 직접 뜻한다고 가정하지 말고 정의를 확인해야 합니다.",
-      scope: partial.scope || "복구 행 점검",
+      detail: `Critical 등급의 flag=1 비율은 ${formatPercent(critical.Critical?.flag_1_rate)}, Low는 ${formatPercent(critical.Low?.flag_1_rate)}입니다. 등급별 비율이 거의 같아 Critical_Defect_Flag가 severity의 직접 파생값이라고 보기 어렵습니다.`,
+      scope,
     },
     missing: {
       tone: "review", icon: "?", title: "Defect_Type 결측은 결함 0과 무관",
-      value: `결측 ${formatPercent(partial.defect_type_missing_rate)}`,
-      detail: `결측군 Defect_Count 평균 ${formatNumber(partial.defect_count_mean_when_type_missing, 2)}, 존재군 ${formatNumber(partial.defect_count_mean_when_type_present, 2)}로 거의 같습니다. 결측을 ‘결함 없음’으로 자동 대체하면 안 됩니다.`,
-      scope: partial.scope || "복구 행 점검",
+      value: `결측 ${formatPercent(missing.missing_rate)}`,
+      detail: `결측군 Defect_Count 평균 ${formatNumber(missing.defect_count_mean_missing, 2)}, 존재군 ${formatNumber(missing.defect_count_mean_present, 2)}이며 결함 0 비율도 각각 ${formatPercent(missing.defect_count_zero_rate_missing)}, ${formatPercent(missing.defect_count_zero_rate_present)}로 거의 같습니다.`,
+      scope,
     },
     duplicate: {
       tone: "review", icon: "ID", title: "완전 행 중복과 식별자 반복",
-      value: `행 중복 ${formatInt(partial.complete_row_duplicates)}`,
-      detail: `복구 범위의 완전 행 중복은 0이지만 Wafer_ID·Batch_ID는 반복됩니다. Batch 반복은 공통성 분석에 유용할 수 있으나, ID를 독립 표본이나 예측 feature로 그대로 넣으면 누수·과적합을 만들 수 있습니다.`,
-      scope: partial.scope || "복구 행 점검",
+      value: `행 중복 ${formatInt(duplicates.complete_row_duplicates_excluding_first)}`,
+      detail: `완전 행 중복은 없지만 Wafer_ID는 ${formatInt(identifiers.Wafer_ID?.unique_values)}개, Batch_ID는 ${formatInt(identifiers.Batch_ID?.unique_values)}개뿐입니다. Wafer_ID 반복 행 ${formatInt(identifiers.Wafer_ID?.rows_in_repeated_ids)}개, Batch_ID는 전체 행에서 반복되므로 직접 feature 사용을 피해야 합니다.`,
+      scope,
     },
     signal: {
       tone: "fail", icon: "AI", title: "원본 타깃 학습 신호 probe",
       value: "R² −0.007 · AUC 0.486",
-      detail: "공정·설비·환경 사전 변수만 사용한 Extra Trees probe가 회귀 평균 기준선과 분류 다수 클래스 기준선을 넘지 못했습니다. 높은 수율 AI 성능을 주장할 근거가 없습니다.",
-      scope: "25만 행 감사 산출물",
+      detail: `공정·설비·환경 사전 변수만 사용한 사전 probe가 기준선을 넘지 못했습니다. Yield와 Fail의 상관도 ${formatNumber(passFail.yield_vs_fail_point_biserial_corr, 4)}이며 검사·결함·품질 결과 변수와 Yield의 상관도 모두 거의 0입니다.`,
+      scope: "25만 행 전체 감사 및 사전 모델 probe",
     },
   };
 }
 
 async function runAudit() {
-  if (!state.summary || !state.partialAudit) {
+  if (!state.summary || !state.fullAudit) {
     showToast("감사 메타데이터가 아직 준비되지 않았습니다.", true);
     return;
   }
@@ -277,6 +289,7 @@ function checkLeakageQuiz() {
 
 function bindModelControls() {
   $$('input[name="target-mode"]').forEach((radio) => radio.addEventListener("change", updateTargetDisclosure));
+  $$('input[name="preset"]').forEach((radio) => radio.addEventListener("change", updatePresetGuidance));
   $("run-model").addEventListener("click", runModel);
   $("retry-model").addEventListener("click", runModel);
   $("stop-model").addEventListener("click", stopModel);
@@ -296,6 +309,58 @@ function updateTargetDisclosure() {
   } else {
     box.className = "mode-disclosure mode-scenario";
     box.innerHTML = "<span>EDUCATIONAL</span><p>별도 Scenario_Yield_Percentage를 학습합니다. 실제 측정 수율이나 실제 recipe가 아닙니다.</p>";
+  }
+  updateModeTerminology(mode);
+}
+
+function modeTerms(mode = selectedTargetMode()) {
+  return mode === "original"
+    ? {
+        classificationTitle: "Pass/Fail 분류", recallNote: "Fail 검출률", negative: "Pass", positive: "Fail",
+        distributionTitle: "Pass군 vs Fail군 분포", negativeGroup: "Pass군", positiveGroup: "Fail군",
+        rateLabel: "Fail 비율", timeTitle: "월별 Fail 비율", caseLabel: "실제 판정",
+      }
+    : {
+        classificationTitle: "저수율 분류", recallNote: "저수율 검출률", negative: "정상", positive: "저수율",
+        distributionTitle: "정상군 vs 저수율군 분포", negativeGroup: "정상군", positiveGroup: "저수율군",
+        rateLabel: "저수율 비율", timeTitle: "월별 저수율 비율", caseLabel: "교육용 지배 penalty",
+      };
+}
+
+function updateModeTerminology(mode = selectedTargetMode()) {
+  const terms = modeTerms(mode);
+  if ($("classification-heading")) $("classification-heading").textContent = terms.classificationTitle;
+  if ($("metric-recall-note")) $("metric-recall-note").textContent = terms.recallNote;
+  if ($("distribution-heading")) $("distribution-heading").textContent = terms.distributionTitle;
+  if ($("commonality-description")) $("commonality-description").textContent = `${terms.rateLabel}이 높은 그룹부터 표시하며 최소 표본 수를 적용합니다.`;
+  if ($("time-heading")) $("time-heading").textContent = terms.timeTitle;
+  if ($("distribution-chart")) $("distribution-chart").setAttribute("aria-label", `${terms.negativeGroup}과 ${terms.positiveGroup} 중앙값 비교 차트`);
+  if ($("time-chart")) $("time-chart").setAttribute("aria-label", `${terms.timeTitle} 선 차트`);
+}
+
+function isMobileViewport() {
+  return window.matchMedia?.("(max-width: 820px)").matches ?? window.innerWidth <= 820;
+}
+
+function applyResponsivePresetDefault() {
+  if (!isMobileViewport()) return;
+  const quick = document.querySelector('input[name="preset"][value="quick"]');
+  if (quick) quick.checked = true;
+}
+
+function updatePresetGuidance() {
+  const preset = selectedPreset();
+  const guidance = $("preset-guidance");
+  if (!guidance) return;
+  if (preset === "advanced") {
+    guidance.className = "preset-guidance is-warning";
+    guidance.innerHTML = "<strong>데스크톱 권장</strong><span>ADVANCED는 학습 5만·테스트 3만 행을 사용합니다. 모바일에서는 메모리 부족이나 브라우저 종료 가능성이 있어 QUICK을 권장합니다.</span>";
+  } else if (isMobileViewport()) {
+    guidance.className = "preset-guidance is-mobile";
+    guidance.innerHTML = "<strong>모바일 기본값: QUICK</strong><span>화면 폭 820px 이하에서는 안정성을 위해 QUICK을 기본 선택합니다.</span>";
+  } else {
+    guidance.className = "preset-guidance";
+    guidance.innerHTML = "<strong>브라우저 내부 실행</strong><span>STANDARD는 균형형, ADVANCED는 데스크톱 고메모리 환경에 적합합니다.</span>";
   }
 }
 
@@ -320,8 +385,14 @@ function currentConfig() {
 async function runModel() {
   if (state.busy) return;
   const config = currentConfig();
-  if (config.preset === "full") showToast("FULL은 전체 split을 사용해 브라우저 메모리와 시간이 많이 필요합니다.");
+  if (config.preset === "advanced") {
+    showToast(isMobileViewport()
+      ? "ADVANCED는 데스크톱 권장 모드입니다. 모바일에서는 QUICK 실행을 권장합니다."
+      : "ADVANCED는 메모리 사용량이 큰 데스크톱 권장 모드입니다.");
+  }
   clearError();
+  state.result = null;
+  updateDownloadAvailability(false);
   state.caseExplanation = null;
   state.whatIf = null;
   state.whatIfOriginalValues = null;
@@ -412,6 +483,7 @@ function handleWorkerMessage(event) {
     state.busy = false;
     state.result = message.result;
     setRunState(false);
+    updateDownloadAvailability(true);
     renderModelResult();
     renderAnalysis();
     configureWhatIf();
@@ -432,8 +504,8 @@ function handleWorkerMessage(event) {
   if (message.type === "csv") {
     const blob = new Blob([message.buffer], { type: "text/csv;charset=utf-8" });
     triggerDownload(blob, `fab_yield_predictions_${fileStamp()}.csv`);
-    $("download-csv").disabled = false;
     $("download-csv").textContent = "wafer별 예측 CSV";
+    updateDownloadAvailability(true);
     showToast(`예측 CSV ${(message.size / 1048576).toFixed(1)} MB를 생성했습니다.`);
     return;
   }
@@ -483,7 +555,11 @@ function appendRuntimeLog(message, error = false) {
 
 function handleWorkerError(details) {
   state.busy = false;
+  state.result = null;
+  state.caseExplanation = null;
+  state.whatIf = null;
   setRunState(false);
+  updateDownloadAvailability(false);
   $("error-card").classList.remove("is-hidden");
   $("error-title").textContent = details.message || "분석을 실행하지 못했습니다.";
   $("error-stage").textContent = STAGE_LABELS[details.stage] || details.stage || "알 수 없음";
@@ -492,7 +568,6 @@ function handleWorkerError(details) {
   $("error-retry").textContent = details.retry || "페이지를 새로고침하고 다시 시도해 주세요.";
   $("runtime-title").textContent = "실행 실패";
   $("runtime-detail").textContent = details.message || "오류가 발생했습니다.";
-  $("download-csv").disabled = false;
   $("download-csv").textContent = "wafer별 예측 CSV";
   destroyWorker();
 }
@@ -505,7 +580,9 @@ function stopModel() {
   if (!state.busy) return;
   destroyWorker();
   state.busy = false;
+  state.result = null;
   setRunState(false);
+  updateDownloadAvailability(false);
   $("runtime-title").textContent = "사용자가 분석을 중단했습니다.";
   $("runtime-detail").textContent = "Worker 메모리를 해제했습니다. 같은 설정으로 다시 실행할 수 있습니다.";
   appendRuntimeLog("분석 중단 · Worker 종료", true);
@@ -540,6 +617,7 @@ function resetModel() {
   $("whatif-content").classList.add("is-hidden");
   $("whatif-locked").classList.remove("is-hidden");
   initializeEmptyCharts();
+  updateDownloadAvailability(false);
   revokeDownloads();
   showToast("모델과 실습 결과를 초기화했습니다.");
 }
@@ -574,18 +652,20 @@ function renderModelResult() {
   $("metric-recall").textContent = formatNumber(classification.recall, 3);
   $("metric-precision").textContent = formatNumber(classification.precision, 3);
   $("metric-f1").textContent = formatNumber(classification.f1, 3);
-  renderConfusionMatrix(classification.confusion_matrix);
+  updateModeTerminology(result.config.target_mode);
+  renderConfusionMatrix(classification.confusion_matrix, result.config.target_mode);
   $("runtime-title").textContent = "모델 실습 완료";
   $("runtime-percent").textContent = "100%";
   $("runtime-bar").style.width = "100%";
   $("runtime-detail").textContent = `${result.config.model_display} · ${result.config.train_rows.toLocaleString()}행 학습 · ${result.config.test_rows.toLocaleString()}행 테스트`;
 }
 
-function renderConfusionMatrix(matrix) {
+function renderConfusionMatrix(matrix, mode = state.result?.config?.target_mode || selectedTargetMode()) {
   const [row0, row1] = matrix;
-  $("confusion-grid").innerHTML = `<span></span><span>예측 정상</span><span>예측 저수율</span>
-    <span>실제 정상</span><span class="matrix-value">${formatInt(row0[0])}</span><span class="matrix-value">${formatInt(row0[1])}</span>
-    <span>실제 저수율</span><span class="matrix-value">${formatInt(row1[0])}</span><span class="matrix-value">${formatInt(row1[1])}</span>`;
+  const terms = modeTerms(mode);
+  $("confusion-grid").innerHTML = `<span></span><span>예측 ${escapeHtml(terms.negative)}</span><span>예측 ${escapeHtml(terms.positive)}</span>
+    <span>실제 ${escapeHtml(terms.negative)}</span><span class="matrix-value">${formatInt(row0[0])}</span><span class="matrix-value">${formatInt(row0[1])}</span>
+    <span>실제 ${escapeHtml(terms.positive)}</span><span class="matrix-value">${formatInt(row1[0])}</span><span class="matrix-value">${formatInt(row1[1])}</span>`;
 }
 
 function renderAnalysis() {
@@ -617,12 +697,14 @@ function renderImportanceTable() {
 
 function renderDistributionTable() {
   const rows = state.result.distribution_comparison;
-  $("distribution-table").innerHTML = `<table class="data-table"><thead><tr><th>Feature</th><th>정상 중앙값</th><th>저수율 중앙값</th><th>정상 IQR</th><th>저수율 IQR</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${escapeHtml(featureLabel(row.feature))}</td><td>${formatNumber(row.normal.median, 2)}</td><td>${formatNumber(row.low_yield.median, 2)}</td><td>${formatNumber(row.normal.q25, 2)}–${formatNumber(row.normal.q75, 2)}</td><td>${formatNumber(row.low_yield.q25, 2)}–${formatNumber(row.low_yield.q75, 2)}</td></tr>`).join("")}</tbody></table>`;
+  const terms = modeTerms(state.result.config.target_mode);
+  $("distribution-table").innerHTML = `<table class="data-table"><thead><tr><th>Feature</th><th>${escapeHtml(terms.negativeGroup)} 중앙값</th><th>${escapeHtml(terms.positiveGroup)} 중앙값</th><th>${escapeHtml(terms.negativeGroup)} IQR</th><th>${escapeHtml(terms.positiveGroup)} IQR</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${escapeHtml(featureLabel(row.feature))}</td><td>${formatNumber(row.normal.median, 2)}</td><td>${formatNumber(row.low_yield.median, 2)}</td><td>${formatNumber(row.normal.q25, 2)}–${formatNumber(row.normal.q75, 2)}</td><td>${formatNumber(row.low_yield.q25, 2)}–${formatNumber(row.low_yield.q75, 2)}</td></tr>`).join("")}</tbody></table>`;
 }
 
 function renderCommonality() {
   const labels = { fab: "Fab", line: "Production Line", equipment: "Equipment", material: "Material" };
-  $("commonality-grid").innerHTML = Object.entries(state.result.commonality).map(([key, rows]) => `<article class="commonality-card"><h4>${labels[key]}</h4><ol>${rows.map((row, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><strong>${escapeHtml(groupLabel(key, row.group))}</strong><small>n=${formatInt(row.count)} · 평균 ${formatNumber(row.mean_yield, 2)}%</small></div><em>${formatPercent(row.low_yield_rate)}</em></li>`).join("")}</ol></article>`).join("");
+  const terms = modeTerms(state.result.config.target_mode);
+  $("commonality-grid").innerHTML = Object.entries(state.result.commonality).map(([key, rows]) => `<article class="commonality-card"><h4>${labels[key]}</h4><ol>${rows.map((row, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><strong>${escapeHtml(groupLabel(key, row.group))}</strong><small>n=${formatInt(row.count)} · 평균 ${formatNumber(row.mean_yield, 2)}%</small></div><em title="${escapeHtml(terms.rateLabel)}">${formatPercent(row.low_yield_rate)}</em></li>`).join("")}</ol></article>`).join("");
 }
 
 function groupLabel(type, value) {
@@ -649,7 +731,8 @@ function renderPreviewCommonality() {
     return [...groups.entries()].map(([key, item]) => ({ type: prefix, group: key, count: item.count, mean: item.sum / item.count, lowRate: item.low / item.count })).filter((row) => row.count >= minCount).sort((a, b) => b.lowRate - a.lowRate || a.mean - b.mean).slice(0, 6);
   };
   const rows = [...aggregate("Batch_ID", "Batch", 2), ...aggregate("Equipment_ID", "Equipment", 3)].sort((a, b) => b.lowRate - a.lowRate).slice(0, 10);
-  $("preview-commonality").innerHTML = `<table class="data-table"><thead><tr><th>구분</th><th>그룹</th><th>표본</th><th>평균 수율</th><th>저수율/Fail</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${row.type}</td><td>${escapeHtml(row.group)}</td><td>${row.count}</td><td>${formatNumber(row.mean, 2)}%</td><td>${formatPercent(row.lowRate)}</td></tr>`).join("")}</tbody></table>`;
+  const terms = modeTerms(mode);
+  $("preview-commonality").innerHTML = `<table class="data-table"><thead><tr><th>구분</th><th>그룹</th><th>표본</th><th>평균 수율</th><th>${escapeHtml(terms.rateLabel)}</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${row.type}</td><td>${escapeHtml(row.group)}</td><td>${row.count}</td><td>${formatNumber(row.mean, 2)}%</td><td>${formatPercent(row.lowRate)}</td></tr>`).join("")}</tbody></table>`;
 }
 
 function renderDoeCandidates() {
@@ -681,7 +764,8 @@ function renderCharts() {
     const max = Math.max(Math.abs(row.normal.median || 0), Math.abs(row.low_yield.median || 0), 1e-9);
     return { label: featureLabel(row.feature), normal: Math.abs(row.normal.median || 0) / max, low: Math.abs(row.low_yield.median || 0) / max };
   });
-  groupedBars($("distribution-chart"), distribution, { firstKey: "normal", secondKey: "low", max: 1, firstLabel: "정상군 중앙값 · 행별 정규화", secondLabel: "저수율군 중앙값 · 행별 정규화", firstColor: "#31536c", secondColor: "#d95d39" });
+  const terms = modeTerms(mode);
+  groupedBars($("distribution-chart"), distribution, { firstKey: "normal", secondKey: "low", max: 1, firstLabel: `${terms.negativeGroup} 중앙값 · 행별 정규화`, secondLabel: `${terms.positiveGroup} 중앙값 · 행별 정규화`, firstColor: "#31536c", secondColor: "#d95d39" });
 
   lineChart($("time-chart"), state.result.monthly_low_yield.map((row) => ({ label: `${row.month}월`, value: row.low_yield_rate })), { min: 0, max: Math.max(...state.result.monthly_low_yield.map((row) => row.low_yield_rate || 0), 0.05) * 1.12, color: mode === "original" ? "#d95d39" : "#1794a5", format: (value) => `${Math.round(value * 100)}%` });
 
@@ -719,7 +803,12 @@ function renderCaseExplanation() {
   const data = state.caseExplanation;
   if (!data) return;
   if (String($("analysis-case-select").value) !== String(data.source_index)) $("analysis-case-select").value = String(data.source_index);
-  $("case-summary").innerHTML = `<div><span>예측 수율</span><strong>${formatNumber(data.predicted_yield, 2)}%</strong></div><div><span>실제 타깃</span><strong>${formatNumber(data.actual_yield, 2)}%</strong></div><div><span>설비</span><strong>EQ${String(data.equipment).padStart(4, "0")}</strong></div><div><span>교육용 cause</span><strong>${escapeHtml(causeLabel(data.scenario_ground_truth_cause))}</strong></div>`;
+  const mode = state.result?.config?.target_mode || "scenario";
+  const terms = modeTerms(mode);
+  const fourth = mode === "scenario"
+    ? `<div><span>${escapeHtml(terms.caseLabel)}</span><strong>${escapeHtml(causeLabel(data.scenario_dominant_penalty || "—"))}</strong></div>`
+    : `<div><span>${escapeHtml(terms.caseLabel)}</span><strong>${data.actual_low_flag === 1 ? "Fail" : "Pass"}</strong></div>`;
+  $("case-summary").innerHTML = `<div><span>예측 수율</span><strong>${formatNumber(data.predicted_yield, 2)}%</strong></div><div><span>실제 타깃</span><strong>${formatNumber(data.actual_yield, 2)}%</strong></div><div><span>설비</span><strong>EQ${String(data.equipment).padStart(4, "0")}</strong></div>${fourth}`;
   const rows = data.contributions.map((row) => ({ label: featureLabel(row.feature), value: Math.abs(row.contribution), raw: row.contribution }));
   horizontalBars($("case-chart"), rows, { color: "#6657a8", digits: 3, format: (_value, row) => `${row.raw >= 0 ? "+" : ""}${formatNumber(row.raw, 3)}%p` });
 }
@@ -814,8 +903,17 @@ function controlLabel(key) {
   return { temperature: "공정 온도", pressure: "공정 압력", rf_power: "RF Power", gas_flow: "Gas Flow", deposition: "증착률", etch: "식각률", humidity: "클린룸 습도", particles: "입자 수", maintenance: "유지보수 상태" }[key] || key;
 }
 
+function updateDownloadAvailability(enabled = Boolean(state.result)) {
+  const available = Boolean(enabled && state.result && !state.busy);
+  ["download-json", "download-csv", "download-report"].forEach((id) => {
+    const button = $(id);
+    if (button) button.disabled = !available;
+  });
+  if (!available && $("download-csv")) $("download-csv").textContent = "wafer별 예측 CSV";
+}
+
 function requestCsv() {
-  if (!state.worker || !state.result) return;
+  if (!state.worker || !state.result || state.busy) return;
   $("download-csv").disabled = true;
   $("download-csv").textContent = "CSV 생성 중…";
   state.worker.postMessage({ type: "export-csv" });
@@ -826,7 +924,7 @@ function downloadJson() {
   const payload = buildResultPayload({
     result: state.result,
     provenance: state.provenance,
-    auditSummary: state.summary?.original_audit,
+    auditSummary: state.fullAudit,
     auditResults: state.auditResults,
     caseExplanation: state.caseExplanation,
     whatIf: state.whatIf,
@@ -837,29 +935,9 @@ function downloadJson() {
 
 function downloadReport() {
   if (!state.result) return;
-  const report = buildStudentReport({ result: state.result, whatIf: state.whatIf, audit: state.summary?.original_audit });
+  const report = buildStudentReport({ result: state.result, whatIf: state.whatIf, audit: state.fullAudit });
   triggerDownload(new Blob([report], { type: "text/html;charset=utf-8" }), `fab_yield_lab_student_report_${fileStamp()}.html`);
   showToast("학생 요약 HTML 보고서 다운로드를 준비했습니다.");
-}
-
-function buildHtmlReport() {
-  const r = state.result;
-  const c = r.classification;
-  const whatIf = state.whatIf;
-  const audit = state.summary?.original_audit || {};
-  const topFeatures = r.feature_importance.slice(0, 10);
-  const commonality = Object.entries(r.commonality).flatMap(([type, rows]) => rows.slice(0, 3).map((row) => ({ type, ...row })));
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FAB YIELD AI LAB 학생 실습 보고서</title><style>
-  :root{--ink:#10263f;--muted:#667887;--line:#d8e2e4;--scenario:#087f73;--original:#d95d39}*{box-sizing:border-box}body{margin:0;color:var(--ink);font:15px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;background:#f3f6f6}.page{max-width:1050px;margin:30px auto;padding:34px;background:#fff;box-shadow:0 15px 40px #10263f18}.hero{padding:30px;color:#fff;background:linear-gradient(135deg,#10263f,#0a625e)}h1{margin:0;font-size:34px}h2{margin:32px 0 12px;font-size:22px}h3{font-size:16px}.badge{display:inline-block;margin:10px 6px 0 0;padding:5px 9px;border-radius:99px;font-size:10px;font-weight:800;background:#ffffff20}.warning{padding:14px;border-left:4px solid var(--original);background:#fff0ea}.edu{padding:14px;border-left:4px solid var(--scenario);background:#e9f7f4}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.metric{padding:13px;border:1px solid var(--line);border-radius:8px}.metric span{display:block;color:var(--muted);font-size:10px}.metric strong{font-size:21px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}.small{color:var(--muted);font-size:12px}.footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}@media(max-width:700px){.page{margin:0;padding:18px}.metrics{grid-template-columns:repeat(2,1fr)}}@media print{body{background:#fff}.page{margin:0;max-width:none;box-shadow:none}}
-  </style></head><body><main class="page"><header class="hero"><small>FAB YIELD AI LAB · BROWSER RUN REPORT</small><h1>학생 실습 결과 요약 보고서</h1><div><span class="badge">${escapeHtml(r.config.model_display)}</span><span class="badge">${escapeHtml(r.config.preset.toUpperCase())}</span><span class="badge">${escapeHtml(r.config.split)} split</span><span class="badge">seed 42</span></div></header>
-  <section><h2>1. 데이터와 타깃 구분</h2><div class="warning"><strong>원본 데이터 감사</strong><br>250,000행 × 45열 · Defect_Type 결측 ${formatInt(audit.defect_type_missing_rows)}행 · Functional_Dies &gt; Total_Dies ${formatPercent(audit.functional_gt_total_rate)} · 계산 수율과 원본 수율 상관 ${formatNumber(audit.calculated_vs_original_yield_corr, 4)}.</div>${r.config.target_mode === "scenario" ? '<div class="edu"><strong>EDUCATIONAL SCENARIO</strong><br>이번 모델은 별도 Scenario target을 사용했습니다. 실제 fab 측정 수율이나 실제 recipe가 아닙니다.</div>' : '<div class="warning"><strong>ORIGINAL TARGET VALIDATION</strong><br>원본 타깃 모델은 높은 성능을 주장하기 위한 모델이 아니라 학습 신호 검증용입니다.</div>'}</section>
-  <section><h2>2. 실험 설정</h2><table><tbody><tr><th>모드</th><td>${escapeHtml(r.config.target_mode)}</td><th>Feature</th><td>${r.config.feature_count}개 · 사전 입력만</td></tr><tr><th>분할</th><td>${escapeHtml(r.config.split)} · 학습 ${formatInt(r.config.train_rows)} / 테스트 ${formatInt(r.config.test_rows)}</td><th>모델</th><td>${escapeHtml(r.config.model_display)} · ${r.config.n_estimators} trees</td></tr></tbody></table></section>
-  <section><h2>3. 기준선과 모델 성능</h2><div class="metrics"><div class="metric"><span>기준선 MAE</span><strong>${formatNumber(r.regression.baseline_mae, 3)}</strong></div><div class="metric"><span>모델 MAE</span><strong>${formatNumber(r.regression.model_mae, 3)}</strong></div><div class="metric"><span>RMSE</span><strong>${formatNumber(r.regression.rmse, 3)}</strong></div><div class="metric"><span>R²</span><strong>${formatNumber(r.regression.r2, 3)}</strong></div><div class="metric"><span>Accuracy</span><strong>${formatNumber(c.accuracy, 3)}</strong></div><div class="metric"><span>ROC-AUC</span><strong>${formatNumber(c.roc_auc, 3)}</strong></div><div class="metric"><span>PR-AUC</span><strong>${formatNumber(c.pr_auc, 3)}</strong></div><div class="metric"><span>F1</span><strong>${formatNumber(c.f1, 3)}</strong></div></div><p class="small">판정: ${escapeHtml(r.verdict.title)} ${escapeHtml(r.verdict.detail)}</p></section>
-  <section><h2>4. 주요 점검 후보</h2><table><thead><tr><th>Feature</th><th>통합 중요도</th><th>회귀</th><th>분류</th></tr></thead><tbody>${topFeatures.map((row) => `<tr><td>${escapeHtml(featureLabel(row.feature))}</td><td>${formatNumber(row.combined, 4)}</td><td>${formatNumber(row.regression, 4)}</td><td>${formatNumber(row.classification, 4)}</td></tr>`).join("")}</tbody></table><p class="small">중요도는 모델의 연관성 기반 점검 후보이며 원인 확정이 아닙니다.</p></section>
-  <section><h2>5. 공통성 후보</h2><table><thead><tr><th>구분</th><th>그룹</th><th>표본</th><th>평균 수율</th><th>저수율 비율</th></tr></thead><tbody>${commonality.map((row) => `<tr><td>${escapeHtml(row.type)}</td><td>${escapeHtml(row.group)}</td><td>${formatInt(row.count)}</td><td>${formatNumber(row.mean_yield, 2)}%</td><td>${formatPercent(row.low_yield_rate)}</td></tr>`).join("")}</tbody></table></section>
-  <section><h2>6. What-if 변경 전후</h2>${whatIf ? `<div class="metrics"><div class="metric"><span>변경 전</span><strong>${formatNumber(whatIf.before_yield, 2)}%</strong></div><div class="metric"><span>변경 후</span><strong>${formatNumber(whatIf.after_yield, 2)}%</strong></div><div class="metric"><span>예측 증가량</span><strong>${formatSigned(whatIf.yield_delta, 2)}%p</strong></div><div class="metric"><span>개선 점수</span><strong>${formatSigned(whatIf.improvement_score, 2)}</strong></div></div><p class="small">변경 변수 ${whatIf.changed_variable_count}개 · 변수 수 penalty ${formatNumber(whatIf.count_penalty, 2)} · 변경량 penalty ${formatNumber(whatIf.magnitude_penalty, 2)}</p>` : '<p class="small">저장 시점에 what-if를 실행하지 않았습니다.</p>'}</section>
-  <section><h2>7. 한계와 다음 검증</h2><ul><li>원본 Yield_Percentage와 계산 수율은 일치하지 않으며, 원본 모델은 기준선 수준입니다.</li><li>교육용 scenario는 의도적으로 만든 가상 window·penalty이며 실제 recipe가 아닙니다.</li><li>Feature importance, 분포 차이, commonality는 원인 확정이 아니라 로그·계측·DOE 후보입니다.</li><li>기본 모델은 직접 식별자와 검사 후 결과를 제외했습니다.</li><li>Batch 공통성은 별도 2,000행 preview 표본 점검입니다.</li></ul></section>
-  <footer class="footer">생성 시각 ${escapeHtml(new Date().toLocaleString("ko-KR"))} · Source: Kaggle Semiconductor Yield Analytics Dataset. 제공 파일만으로 실제 fab 실측 및 라이선스를 단정하지 않음 · 브라우저 내부 계산</footer></main></body></html>`;
 }
 
 function triggerDownload(blob, filename) {

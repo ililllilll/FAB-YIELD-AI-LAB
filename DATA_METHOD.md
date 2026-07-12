@@ -1,112 +1,131 @@
-# DATA METHOD
+# DATA METHOD · v1.2.0 FINAL
 
-## 1. 모델링 단위와 타깃 분리
+## 1. 브라우저 모델 데이터
 
-브라우저 모델 행렬은 250,000행 × 42열 `float32`입니다. 한 행은 원본 CSV의 한 공정 record에 대응하고 `source_index`로 원본 행 위치를 추적합니다.
+브라우저 모델 행렬은 250,000행 × 42열 `float32`입니다. 한 행은 원본 CSV의 공정 record 하나에 대응하며 `source_index`로 원본 행 위치를 추적합니다.
 
-두 타깃 트랙은 서로 다른 배열로 저장합니다.
+타깃은 서로 다른 배열로 보관합니다.
 
-| 트랙 | 회귀 타깃 | 분류 타깃 | 목적 |
-|---|---|---|---|
-| Original | `y_original_yield` | `y_original_fail` | 원본 타깃에 학습 신호가 있는지 검증 |
-| Educational Scenario | `y_scenario_yield` | `y_scenario_low` | 예측·설명·what-if 교육 실습 |
+- Original: `y_original_yield`, `y_original_fail`
+- Educational: `y_scenario_yield`, `y_scenario_low`
+- 교육용 지배 penalty: 별도 `yield_lab_causes.npz`
 
-코드 경로에서도 `target_mode`에 따라 한 쌍만 선택하며 두 타깃을 합치지 않습니다.
+두 타깃은 혼합하지 않습니다.
 
-## 2. 기본 feature 정책
+## 2. Feature 정책
 
-기본 feature는 공정 이전 또는 공정 중 알 수 있는 값으로 제한합니다.
+기본 모델은 예측 시점 이전 또는 공정 중에 확인 가능한 것으로 해석한 feature만 사용합니다.
 
-- 공정: 온도, 압력, 시간, 증착률, 식각률, 전압, 전류, RF Power, Gas Flow
-- 환경: 청정실 온도, 습도, 입자 수
-- wafer·소재: 직경, layer 수, 소재, wafer age
-- 설비: 가동률, 설비 age, 유지보수 상태, downtime, remaining life
-- 그룹: Fab number, Production Line, Equipment number
-- 시간: 월, 분기, 요일 one-hot, 월·시간 cyclic encoding
+기본 제외:
 
-범주형 변수는 `Material_*`, `Maintenance_*`, `Day_*` one-hot 열로 변환했습니다. `Fab_ID`와 `Equipment_ID`는 제공된 접두사 뒤 숫자만 교육용 그룹 feature로 사용합니다. 이 숫자 인코딩은 본질적인 거리나 순서를 뜻하지 않으며 tree model의 그룹 분기 편의를 위한 표현입니다.
+- 직접 식별자: Wafer_ID, Batch_ID
+- 검사 후 결과: Inspection, roughness, uniformity, defect 관련 열
+- 타깃·결과: Yield, Pass/Fail, Functional/Total Dies, efficiency, risk, cost
 
-기본 제외 대상:
+### 범주 코드 주의
 
-- 직접 식별자: `Wafer_ID`, `Batch_ID`
-- 검사 후 결과: `Inspection_Score`, `Surface_Roughness_nm`, `Thickness_Uniformity`, `Defect_Count`, `Defect_Density`, `Defect_Type`, `Defect_Severity`, `Critical_Defect_Flag`
-- 원본 타깃·결과: `Yield_Percentage`, `Pass_Fail_Status`, `Functional_Dies`, `Total_Dies`, `Process_Efficiency_Score`, `Quality_Risk_Score`, `Production_Cost_USD`
+`Fab_ID`, `Equipment_ID`, `Production_Line`은 물리적 크기나 거리를 뜻하지 않는 범주 코드입니다. 현재 전처리에서는 접두사 뒤 숫자를 tree model의 그룹 분기용으로 사용하지만 숫자 차이에 연속적인 의미가 있다고 해석하면 안 됩니다.
+
+### 생성 시점 확인 필요
+
+`Downtime_Minutes`와 `Remaining_Equipment_Life`는 원본 설명만으로 예측 시점 이전에 확정되는 값인지 분명하지 않습니다. 실제 적용 전 다음을 확인해야 합니다.
+
+- 누적 기간과 집계 종료 시각
+- wafer 공정 시작 전에 알 수 있었는지
+- 검사나 사후 유지보수 기록으로 갱신되는지
 
 ## 3. 데이터 분할
 
-고정 random seed는 42입니다.
+기본 시간 분할:
 
-- 기본 시간 분할: 2023~2024년 학습 pool, 2025년 테스트 pool
-- 비교용 랜덤 분할: 전체 행을 class 비율을 보존해 67% 학습, 33% 테스트
+- 학습 pool: 2023~2024년, 166,924행
+- 테스트 pool: 2025년, 83,076행
 
-각 학습 모드는 split pool 안에서 seed 42 기반 고정 표본을 사용합니다.
+비교용 랜덤 분할은 고정 seed 42와 stratification을 사용합니다.
 
-| 모드 | 학습 행 | 테스트 행 | Trees | Max depth | Min leaf |
+## 4. 학습 모드
+
+| 모드 | 학습 제한 | 테스트 제한 | Trees | Max depth | Min leaf |
 |---|---:|---:|---:|---:|---:|
 | QUICK | 20,000 | 20,000 | 36 | 16 | 3 |
-| STANDARD | 80,000 | 50,000 | 80 | 22 | 2 |
-| FULL | 해당 split 전체 | 해당 split 전체 | 110 | 26 | 2 |
+| STANDARD | 35,000 | 25,000 | 40 | 14 | 4 |
+| ADVANCED | 50,000 | 30,000 | 48 | 16 | 4 |
 
-FULL은 전수 split을 사용해 브라우저 메모리와 시간이 많이 필요합니다. `n_jobs=1`로 실행해 Web Worker 환경의 thread 제약을 피합니다.
+FULL은 제거했습니다. 초기 8만/4만·64 trees ADVANCED 후보는 로컬 제한 시간 안에 완료되지 않아 브라우저용으로 부적합하다고 판단했습니다. 최종 ADVANCED는 실제 완료된 5만/3만·48 trees로 낮췄습니다.
 
-## 4. 모델과 기준선
+모든 모델은 seed 42, `n_jobs=1`을 사용합니다.
 
-선택 가능한 모델은 `RandomForestRegressor/Classifier`와 `ExtraTreesRegressor/Classifier`입니다.
+## 5. 회귀 기준선
 
-회귀 기준선은 학습 타깃 평균을 모든 테스트 행에 예측합니다.
+학습 타깃 평균을 모든 테스트 행에 예측합니다.
 
-- 기준선 MAE
-- 모델 MAE
+- Baseline MAE
+- Model MAE
 - RMSE
 - R²
 
-분류 기준선은 테스트에서 학습 pool의 구조를 흉내 내지 않고 가장 많은 class를 예측하는 단순 다수 class 기준입니다. ROC-AUC 기준선은 0.5, PR-AUC 기준선은 테스트 positive rate입니다.
+## 6. 분류 기준선과 누수 방지
 
-- Accuracy와 다수 class 기준선 Accuracy
-- ROC-AUC와 기준선 0.5
-- PR-AUC와 positive-rate 기준선
-- Recall, Precision, F1, confusion matrix
+다수 class 기준선은 **학습 label `c_train`의 양성 비율만** 보고 결정합니다.
 
-Classifier에는 class imbalance 보정을 적용합니다. 따라서 threshold 0.5의 Recall·Precision은 보정하지 않은 모델과 다를 수 있습니다.
-
-## 5. 전역·개별 해석
-
-전역 importance는 회귀와 분류 tree importance를 각각 합 1로 정규화한 뒤 평균합니다. 상관 feature 간 중요도가 나뉠 수 있으며 인과관계가 아닙니다.
-
-개별 사례는 한 feature만 학습 데이터 중앙값으로 바꾸고 예측 수율이 얼마나 변하는지 계산합니다.
-
-```text
-개별 기여 후보 = 원래 예측 − 해당 feature 중앙값 대체 예측
+```python
+train_positive_rate = mean(c_train)
+majority_class = 1 if train_positive_rate >= 0.5 else 0
 ```
 
-이 값은 single-feature replacement sensitivity이며 SHAP, 물리적 효과, 인과효과가 아닙니다.
+테스트 label `c_test`는 다음 평가에만 사용합니다.
 
-## 6. Commonality와 분포
+- Accuracy, Recall, Precision, F1
+- ROC-AUC, PR-AUC
+- 혼동행렬
+- 테스트 positive rate 및 PR-AUC no-skill 기준
 
-- Fab, Line, Equipment, Material은 테스트 표본에서 실제 선택 타깃의 평균 수율과 저수율/Fail 비율을 계산합니다.
-- 월별 저수율 비율은 테스트 표본의 `Month`를 사용합니다.
-- Batch는 모델 행렬에 직접 식별자를 넣지 않았기 때문에 별도 2,000행 preview만 사용하고 표본 점검으로 표시합니다.
-- 적은 표본 그룹은 제외하고 저수율 비율이 큰 그룹을 점검 후보로 정렬합니다.
+결과 JSON에는 다음 감사 필드를 포함합니다.
 
-## 7. What-if score
+- `baseline.majority_source = "training_labels_only"`
+- `baseline.train_positive_rate`
+- `classification.positive_rate` — 테스트 평가 비율
 
-교육용 scenario 모델에서만 활성화합니다.
+## 7. Original과 Scenario 표시
 
-```text
-개선 점수
-= 변경 후 예측 수율 − 변경 전 예측 수율
-− 0.35 × 변경 변수 수
-− 2.0 × Σ(|변경량| / UI 허용 범위)
-```
+Original:
 
-유지보수 상태 변경은 정규화 변경량 0.5로 계산합니다. UI 범위를 벗어난 값은 범위 안으로 clip합니다. 이 score는 교육용 모델의 최소 변경 사고 훈련일 뿐 실제 공정 최적화 목적함수가 아닙니다.
+- Yield_Percentage
+- Pass/Fail
+- Pass군 vs Fail군
+- Fail 비율
 
-## 8. 브라우저·보안 구조
+Scenario:
 
-- ES module Worker + `pyodide.mjs`
-- classic Worker loader 미사용
-- NumPy, SciPy, scikit-learn은 Pyodide CDN에서 로드
-- NPZ와 Python 코드는 동일 GitHub Pages 하위 경로에서 상대 URL로 로드
-- 원본·전처리 데이터와 모델 결과의 외부 전송 없음
-- 중단 버튼은 Worker를 terminate해 계산과 메모리를 즉시 해제
+- Scenario Yield
+- 정상/저수율
+- 교육용 지배 penalty
+- 가상 penalty Pareto
 
+Original 결과에는 scenario penalty와 what-if를 포함하지 않습니다.
+
+## 8. 공통성·해석
+
+Fab, Line, Equipment, Material 그룹별 평균 수율과 양성 비율을 계산합니다. Feature importance, 분포 차이, commonality는 인과관계가 아니라 추가 로그 확인·계측·DOE 후보입니다.
+
+## 9. 다운로드 상태
+
+JSON·CSV·HTML 다운로드는 완전한 모델 결과가 있을 때만 활성화됩니다.
+
+비활성 상태:
+
+- 최초 로드
+- 새 실행 시작 후 결과 생성 전
+- 실행 실패
+- 사용자 중단
+- 초기화
+- CSV 생성 중인 해당 버튼
+
+## 10. GitHub Pages 실행 구조
+
+- `new Worker(..., {type: "module"})`
+- Pyodide `pyodide.mjs`
+- classic worker `importScripts()` 미사용
+- `document.baseURI`와 Worker `baseUrl` 기준 상대경로
+- GitHub Pages 저장소 하위 경로 지원
+- 개별 파일 100 MiB 미만

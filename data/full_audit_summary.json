@@ -1,0 +1,320 @@
+{
+  "scope": "250,000-row full CSV audit",
+  "source": {
+    "archive_filename": "archive (1)(1).zip",
+    "archive_bytes": 27293645,
+    "archive_sha256": "97058b1986552afd2128e894538c8c856c4be858ccbaa78af6ff5589d52b9554",
+    "csv_filename": "Semiconductor_Manufacturing_Yield_Analytics_250k.csv",
+    "csv_bytes": 68981811,
+    "csv_sha256": "2871ac608684033e420a57f876291fe09992955afc57bc50b75add99d1fba2f0",
+    "zip_integrity": "passed"
+  },
+  "shape": {
+    "rows": 250000,
+    "columns": 45
+  },
+  "missing": {
+    "total_missing_cells": 41237,
+    "columns": {
+      "Defect_Type": {
+        "missing_rows": 41237,
+        "missing_rate": 0.164948
+      }
+    }
+  },
+  "duplicates": {
+    "complete_row_duplicates_excluding_first": 0,
+    "complete_row_duplicate_rows_all_members": 0
+  },
+  "identifiers": {
+    "Wafer_ID": {
+      "unique_values": 49670,
+      "rows_in_repeated_ids": 248356,
+      "values_repeated_more_than_once": 48026,
+      "max_occurrences": 17,
+      "mean_occurrences": 5.0332192470304005,
+      "median_occurrences": 5.0
+    },
+    "Batch_ID": {
+      "unique_values": 5000,
+      "rows_in_repeated_ids": 250000,
+      "values_repeated_more_than_once": 5000,
+      "max_occurrences": 76,
+      "mean_occurrences": 50.0,
+      "median_occurrences": 50.0
+    },
+    "Equipment_ID": {
+      "unique_values": 1000,
+      "rows_in_repeated_ids": 250000,
+      "values_repeated_more_than_once": 1000,
+      "max_occurrences": 300,
+      "mean_occurrences": 250.0,
+      "median_occurrences": 250.0
+    }
+  },
+  "die_logic": {
+    "functional_gt_total_rows": 74485,
+    "functional_gt_total_rate": 0.29794,
+    "functional_eq_total_rows": 112,
+    "functional_lt_total_rows": 175403,
+    "calculated_yield_vs_original_corr": -0.00033599162247524567,
+    "calculated_yield_vs_original_mae_pp": 48.18356334380835,
+    "calculated_yield_min": 4.008016032064128,
+    "calculated_yield_max": 399.2
+  },
+  "time_consistency": {
+    "month_match_rate": 1.0,
+    "quarter_match_rate": 1.0,
+    "day_of_week_match_rate": 1.0,
+    "timestamp_min": "2023-01-01 00:03:00",
+    "timestamp_max": "2025-12-30 23:53:00"
+  },
+  "pass_fail": {
+    "counts": {
+      "Pass": 225174,
+      "Fail": 24826
+    },
+    "rates": {
+      "Pass": 0.900696,
+      "Fail": 0.099304
+    },
+    "yield_stats": {
+      "Fail": {
+        "count": 24826,
+        "mean": 79.95905018931765,
+        "std": 11.581272594168624,
+        "median": 79.84,
+        "min": 60.0,
+        "max": 100.0
+      },
+      "Pass": {
+        "count": 225174,
+        "mean": 80.02705205751997,
+        "std": 11.554907387771769,
+        "median": 80.02,
+        "min": 60.0,
+        "max": 100.0
+      }
+    },
+    "yield_vs_fail_point_biserial_corr": -0.0017596627344000167
+  },
+  "yield_relationships": {
+    "Inspection_Score": 0.0020168979295376267,
+    "Surface_Roughness_nm": -0.0009989573928452075,
+    "Thickness_Uniformity": -0.002472345311838798,
+    "Defect_Count": -0.0023204328551613557,
+    "Defect_Density": 0.0003656224019822846,
+    "Critical_Defect_Flag": 0.0013381377267865312,
+    "Functional_Dies": 0.0024689529013039403,
+    "Total_Dies": 0.00250982750857316,
+    "Process_Efficiency_Score": 0.004555530421902722,
+    "Quality_Risk_Score": 0.00053362172197496,
+    "Production_Cost_USD": 0.0003737009439825124
+  },
+  "defect_type_missing": {
+    "missing_rows": 41237,
+    "missing_rate": 0.164948,
+    "defect_count_mean_missing": 24.530882459926765,
+    "defect_count_mean_present": 24.50072091318864,
+    "defect_count_zero_rate_missing": 0.020515556417780148,
+    "defect_count_zero_rate_present": 0.020247840853024723
+  },
+  "critical_flag_by_severity": {
+    "Critical": {
+      "rows": 62419,
+      "flag_1_rows": 6323,
+      "flag_1_rate": 0.10129928387189797
+    },
+    "High": {
+      "rows": 62730,
+      "flag_1_rows": 6334,
+      "flag_1_rate": 0.10097242148892077
+    },
+    "Low": {
+      "rows": 62212,
+      "flag_1_rows": 6175,
+      "flag_1_rate": 0.09925737799781392
+    },
+    "Medium": {
+      "rows": 62639,
+      "flag_1_rows": 6174,
+      "flag_1_rate": 0.09856479190280816
+    }
+  },
+  "critical_flag_overall_rate": 0.100024,
+  "outcome_correlation_matrix": {
+    "Yield_Percentage": {
+      "Yield_Percentage": 1.0,
+      "Inspection_Score": 0.002016897929537549,
+      "Surface_Roughness_nm": -0.0009989573928454159,
+      "Thickness_Uniformity": -0.0024723453118380813,
+      "Defect_Count": -0.002320432855161427,
+      "Defect_Density": 0.0003656224019821719,
+      "Critical_Defect_Flag": 0.00133813772678641,
+      "Functional_Dies": 0.002468952901304085,
+      "Total_Dies": 0.002509827508573436,
+      "Process_Efficiency_Score": 0.00455553042190265,
+      "Quality_Risk_Score": 0.0005336217219748525,
+      "Production_Cost_USD": 0.0003737009439825575
+    },
+    "Inspection_Score": {
+      "Yield_Percentage": 0.002016897929537549,
+      "Inspection_Score": 1.0,
+      "Surface_Roughness_nm": -0.004371610345076107,
+      "Thickness_Uniformity": 0.0011438476840237937,
+      "Defect_Count": -0.0006337024336730675,
+      "Defect_Density": -0.0003217362396434939,
+      "Critical_Defect_Flag": 0.0043231262140442156,
+      "Functional_Dies": -0.00018758613438980343,
+      "Total_Dies": 0.00178998453369443,
+      "Process_Efficiency_Score": -0.0012642307562675103,
+      "Quality_Risk_Score": -0.0006809735449917065,
+      "Production_Cost_USD": -0.0020896987077706915
+    },
+    "Surface_Roughness_nm": {
+      "Yield_Percentage": -0.0009989573928454159,
+      "Inspection_Score": -0.004371610345076107,
+      "Surface_Roughness_nm": 1.0,
+      "Thickness_Uniformity": 0.0016186950173536002,
+      "Defect_Count": 0.0012541117646218329,
+      "Defect_Density": 0.0004327451929532888,
+      "Critical_Defect_Flag": 0.0026924670391242347,
+      "Functional_Dies": -0.0012753146545075337,
+      "Total_Dies": 0.0024035657086771836,
+      "Process_Efficiency_Score": -0.0028734130995106753,
+      "Quality_Risk_Score": 0.0011273009934943438,
+      "Production_Cost_USD": 0.000699491752584701
+    },
+    "Thickness_Uniformity": {
+      "Yield_Percentage": -0.0024723453118380813,
+      "Inspection_Score": 0.0011438476840237937,
+      "Surface_Roughness_nm": 0.0016186950173536002,
+      "Thickness_Uniformity": 1.0,
+      "Defect_Count": 0.0012975611420960609,
+      "Defect_Density": -0.0018492725711442984,
+      "Critical_Defect_Flag": 0.0001330545471972035,
+      "Functional_Dies": 0.0006383130488900573,
+      "Total_Dies": 0.0015821459064582163,
+      "Process_Efficiency_Score": -1.865606064774617e-06,
+      "Quality_Risk_Score": -0.00011865205005146603,
+      "Production_Cost_USD": -0.0017129653794209858
+    },
+    "Defect_Count": {
+      "Yield_Percentage": -0.002320432855161427,
+      "Inspection_Score": -0.0006337024336730675,
+      "Surface_Roughness_nm": 0.0012541117646218329,
+      "Thickness_Uniformity": 0.0012975611420960609,
+      "Defect_Count": 1.0,
+      "Defect_Density": -0.0023457705715314837,
+      "Critical_Defect_Flag": -0.0002839035075008067,
+      "Functional_Dies": 0.00025281838696162315,
+      "Total_Dies": -0.00037040428699845187,
+      "Process_Efficiency_Score": -0.0038599318155363746,
+      "Quality_Risk_Score": 0.0011358880566375402,
+      "Production_Cost_USD": -0.0016919090833712497
+    },
+    "Defect_Density": {
+      "Yield_Percentage": 0.0003656224019821719,
+      "Inspection_Score": -0.0003217362396434939,
+      "Surface_Roughness_nm": 0.0004327451929532888,
+      "Thickness_Uniformity": -0.0018492725711442984,
+      "Defect_Count": -0.0023457705715314837,
+      "Defect_Density": 1.0,
+      "Critical_Defect_Flag": -0.00035340690851333966,
+      "Functional_Dies": -0.000246262024437579,
+      "Total_Dies": 0.00166120796966634,
+      "Process_Efficiency_Score": 9.041397376224922e-05,
+      "Quality_Risk_Score": 0.0017196850912712064,
+      "Production_Cost_USD": 0.0021801178893341025
+    },
+    "Critical_Defect_Flag": {
+      "Yield_Percentage": 0.00133813772678641,
+      "Inspection_Score": 0.0043231262140442156,
+      "Surface_Roughness_nm": 0.0026924670391242347,
+      "Thickness_Uniformity": 0.0001330545471972035,
+      "Defect_Count": -0.0002839035075008067,
+      "Defect_Density": -0.00035340690851333966,
+      "Critical_Defect_Flag": 1.0,
+      "Functional_Dies": 0.0007513815860736353,
+      "Total_Dies": 0.001794219413056977,
+      "Process_Efficiency_Score": 0.0009576347093780964,
+      "Quality_Risk_Score": 0.001274988713397384,
+      "Production_Cost_USD": -0.0004461952229009848
+    },
+    "Functional_Dies": {
+      "Yield_Percentage": 0.002468952901304085,
+      "Inspection_Score": -0.00018758613438980343,
+      "Surface_Roughness_nm": -0.0012753146545075337,
+      "Thickness_Uniformity": 0.0006383130488900573,
+      "Defect_Count": 0.00025281838696162315,
+      "Defect_Density": -0.000246262024437579,
+      "Critical_Defect_Flag": 0.0007513815860736353,
+      "Functional_Dies": 1.0,
+      "Total_Dies": -0.0006961304923201351,
+      "Process_Efficiency_Score": 0.001549297234465322,
+      "Quality_Risk_Score": -0.003634331921123702,
+      "Production_Cost_USD": 0.001099471533380719
+    },
+    "Total_Dies": {
+      "Yield_Percentage": 0.002509827508573436,
+      "Inspection_Score": 0.00178998453369443,
+      "Surface_Roughness_nm": 0.0024035657086771836,
+      "Thickness_Uniformity": 0.0015821459064582163,
+      "Defect_Count": -0.00037040428699845187,
+      "Defect_Density": 0.00166120796966634,
+      "Critical_Defect_Flag": 0.001794219413056977,
+      "Functional_Dies": -0.0006961304923201351,
+      "Total_Dies": 1.0,
+      "Process_Efficiency_Score": -9.908840717395998e-06,
+      "Quality_Risk_Score": 0.0003930444747290357,
+      "Production_Cost_USD": 0.00015732915860173203
+    },
+    "Process_Efficiency_Score": {
+      "Yield_Percentage": 0.00455553042190265,
+      "Inspection_Score": -0.0012642307562675103,
+      "Surface_Roughness_nm": -0.0028734130995106753,
+      "Thickness_Uniformity": -1.865606064774617e-06,
+      "Defect_Count": -0.0038599318155363746,
+      "Defect_Density": 9.041397376224922e-05,
+      "Critical_Defect_Flag": 0.0009576347093780964,
+      "Functional_Dies": 0.001549297234465322,
+      "Total_Dies": -9.908840717395998e-06,
+      "Process_Efficiency_Score": 1.0,
+      "Quality_Risk_Score": 0.0005080375109393538,
+      "Production_Cost_USD": -0.0025091090185689526
+    },
+    "Quality_Risk_Score": {
+      "Yield_Percentage": 0.0005336217219748525,
+      "Inspection_Score": -0.0006809735449917065,
+      "Surface_Roughness_nm": 0.0011273009934943438,
+      "Thickness_Uniformity": -0.00011865205005146603,
+      "Defect_Count": 0.0011358880566375402,
+      "Defect_Density": 0.0017196850912712064,
+      "Critical_Defect_Flag": 0.001274988713397384,
+      "Functional_Dies": -0.003634331921123702,
+      "Total_Dies": 0.0003930444747290357,
+      "Process_Efficiency_Score": 0.0005080375109393538,
+      "Quality_Risk_Score": 1.0,
+      "Production_Cost_USD": 0.0003216383444851517
+    },
+    "Production_Cost_USD": {
+      "Yield_Percentage": 0.0003737009439825575,
+      "Inspection_Score": -0.0020896987077706915,
+      "Surface_Roughness_nm": 0.000699491752584701,
+      "Thickness_Uniformity": -0.0017129653794209858,
+      "Defect_Count": -0.0016919090833712497,
+      "Defect_Density": 0.0021801178893341025,
+      "Critical_Defect_Flag": -0.0004461952229009848,
+      "Functional_Dies": 0.001099471533380719,
+      "Total_Dies": 0.00015732915860173203,
+      "Process_Efficiency_Score": -0.0025091090185689526,
+      "Quality_Risk_Score": 0.0003216383444851517,
+      "Production_Cost_USD": 1.0
+    }
+  },
+  "pass_fail_consistency": {
+    "pass_below_80_rows": 112439,
+    "fail_at_or_above_80_rows": 12315,
+    "agreement_with_yield_80_threshold_rate": 0.500984
+  }
+}

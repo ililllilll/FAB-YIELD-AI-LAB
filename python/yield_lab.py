@@ -47,18 +47,18 @@ PRESETS = {
         "min_samples_leaf": 3,
     },
     "standard": {
-        "train_limit": 80_000,
-        "test_limit": 50_000,
-        "n_estimators": 80,
-        "max_depth": 22,
-        "min_samples_leaf": 2,
+        "train_limit": 35_000,
+        "test_limit": 25_000,
+        "n_estimators": 40,
+        "max_depth": 14,
+        "min_samples_leaf": 4,
     },
-    "full": {
-        "train_limit": None,
-        "test_limit": None,
-        "n_estimators": 110,
-        "max_depth": 26,
-        "min_samples_leaf": 2,
+    "advanced": {
+        "train_limit": 50_000,
+        "test_limit": 30_000,
+        "n_estimators": 48,
+        "max_depth": 16,
+        "min_samples_leaf": 4,
     },
 }
 
@@ -196,11 +196,12 @@ def _build_models(model_name: str, preset: dict):
     return reg, clf, display
 
 
-def _classification_metrics(actual, probability):
+def _classification_metrics(actual, probability, train_labels):
     predicted = (probability >= 0.5).astype(np.int8)
     matrix = confusion_matrix(actual, predicted, labels=[0, 1])
     positive_rate = float(np.mean(actual))
-    majority = 1 if positive_rate >= 0.5 else 0
+    train_positive_rate = float(np.mean(train_labels))
+    majority = 1 if train_positive_rate >= 0.5 else 0
     baseline_predicted = np.full_like(actual, majority)
     return {
         "accuracy": _float(accuracy_score(actual, predicted)),
@@ -216,6 +217,8 @@ def _classification_metrics(actual, probability):
             "roc_auc": 0.5,
             "pr_auc": _float(positive_rate),
             "majority_class": int(majority),
+            "majority_source": "training_labels_only",
+            "train_positive_rate": _float(train_positive_rate),
         },
     }
 
@@ -380,8 +383,7 @@ def _case_payload(position: int):
     mode = _CONFIG["target_mode"]
     y_yield = _DATA["y_scenario_yield"] if mode == "scenario" else _DATA["y_original_yield"]
     y_low = _DATA["y_scenario_low"] if mode == "scenario" else _DATA["y_original_fail"]
-    cause_id = int(_DATA["cause_id"][position])
-    return {
+    payload = {
         "source_index": source_index,
         "label": f"원본 행 {source_index:,} · 예측 {pred_yield:.2f}%",
         "actual_yield": _float(y_yield[position]),
@@ -393,9 +395,12 @@ def _case_payload(position: int):
         "equipment": int(row[_FEATURE_NAMES.index("Equipment_Number")]),
         "material": _material_for_row(row),
         "year": int(_DATA["time_year"][position]),
-        "scenario_ground_truth_cause": _CAUSE_NAMES[cause_id],
         "values": _controllable_values(row),
     }
+    if mode == "scenario":
+        cause_id = int(_DATA["cause_id"][position])
+        payload["scenario_dominant_penalty"] = _CAUSE_NAMES[cause_id]
+    return payload
 
 
 def _representative_cases(test_rows, predicted_yield):
@@ -495,7 +500,7 @@ def train_model(data_path: str, cause_path: str, feature_path: str, cause_name_p
     _emit("classification", 0.70, f"{display} 분류 모델과 불균형 지표를 계산합니다.")
     classifier.fit(X_train, c_train)
     probability = classifier.predict_proba(X_test)[:, 1]
-    classification_metrics = _classification_metrics(c_test, probability)
+    classification_metrics = _classification_metrics(c_test, probability, c_train)
 
     _MODELS = {"regression": regression, "classification": classifier}
     _CONFIG = {
@@ -516,7 +521,7 @@ def train_model(data_path: str, cause_path: str, feature_path: str, cause_name_p
     commonality = _commonality(X_test, y_test, c_test)
     cases = _representative_cases(test_rows, pred_yield)
     result = {
-        "schema_version": "1.0.0",
+        "schema_version": "1.2.0",
         "config": {
             **_CONFIG,
             "train_rows": int(len(train_rows)),
@@ -546,8 +551,9 @@ def train_model(data_path: str, cause_path: str, feature_path: str, cause_name_p
             "Feature importance and group differences are association-based inspection candidates, not confirmed causes.",
             "The browser matrix excludes post-inspection results and direct Wafer_ID/Batch_ID identifiers.",
             "Batch commonality in the UI uses the separate 2,000-row human-readable preview and is labeled as a sample check.",
-            "Scenario targets are deterministic educational labels, not original measurements or real recipes.",
-        ],
+        ] + ([
+            "Scenario targets are deterministic educational labels, and Scenario_Dominant_Penalty is a generator term rather than a confirmed excursion cause."
+        ] if mode == "scenario" else []),
         "elapsed_seconds": _float(time.perf_counter() - started, 3),
         "runtime": json.loads(runtime_versions()),
     }

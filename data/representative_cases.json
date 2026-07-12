@@ -17,7 +17,7 @@
     "Pass_Fail_Status": "Pass",
     "Scenario_Yield_Percentage": 92.272,
     "Scenario_Low_Yield_Flag": 0,
-    "Scenario_Excursion_Source": "Environment: humidity",
+    "Scenario_Dominant_Penalty": "Environment: humidity",
     "Scenario_Total_Penalty": 5.0404,
     "source_index": 180467
   },
@@ -39,7 +39,7 @@
     "Pass_Fail_Status": "Pass",
     "Scenario_Yield_Percentage": 88.067,
     "Scenario_Low_Yield_Flag": 0,
-    "Scenario_Excursion_Source": "Environment: particles",
+    "Scenario_Dominant_Penalty": "Environment: particles",
     "Scenario_Total_Penalty": 10.673,
     "source_index": 41460
   },
@@ -61,7 +61,7 @@
     "Pass_Fail_Status": "Pass",
     "Scenario_Yield_Percentage": 92.764,
     "Scenario_Low_Yield_Flag": 0,
-    "Scenario_Excursion_Source": "Equipment: age",
+    "Scenario_Dominant_Penalty": "Equipment: age",
     "Scenario_Total_Penalty": 2.9008,
     "source_index": 36272
   },
@@ -83,7 +83,7 @@
     "Pass_Fail_Status": "Pass",
     "Scenario_Yield_Percentage": 94.999,
     "Scenario_Low_Yield_Flag": 0,
-    "Scenario_Excursion_Source": "Equipment: downtime",
+    "Scenario_Dominant_Penalty": "Equipment: downtime",
     "Scenario_Total_Penalty": 2.3598,
     "source_index": 228433
   },
@@ -105,7 +105,7 @@
     "Pass_Fail_Status": "Pass",
     "Scenario_Yield_Percentage": 89.638,
     "Scenario_Low_Yield_Flag": 0,
-    "Scenario_Excursion_Source": "Equipment: maintenance",
+    "Scenario_Dominant_Penalty": "Equipment: maintenance",
     "Scenario_Total_Penalty": 9.0153,
     "source_index": 164245
   },
@@ -127,7 +127,7 @@
     "Pass_Fail_Status": "Pass",
     "Scenario_Yield_Percentage": 95.526,
     "Scenario_Low_Yield_Flag": 0,
-    "Scenario_Excursion_Source": "Normal variation",
+    "Scenario_Dominant_Penalty": "Normal variation",
     "Scenario_Total_Penalty": 1.5133,
     "source_index": 65911
   },
@@ -149,7 +149,7 @@
     "Pass_Fail_Status": "Pass",
     "Scenario_Yield_Percentage": 83.564,
     "Scenario_Low_Yield_Flag": 0,
-    "Scenario_Excursion_Source": "Recipe: RF power",
+    "Scenario_Dominant_Penalty": "Recipe: RF power",
     "Scenario_Total_Penalty": 13.6993,
     "source_index": 13028
   },
@@ -171,7 +171,7 @@
     "Pass_Fail_Status": "Pass",
     "Scenario_Yield_Percentage": 88.112,
     "Scenario_Low_Yield_Flag": 0,
-    "Scenario_Excursion_Source": "Recipe: deposition rate",
+    "Scenario_Dominant_Penalty": "Recipe: deposition rate",
     "Scenario_Total_Penalty": 9.839,
     "source_index": 147588
   },
@@ -193,7 +193,7 @@
     "Pass_Fail_Status": "Pass",
     "Scenario_Yield_Percentage": 86.983,
     "Scenario_Low_Yield_Flag": 0,
-    "Scenario_Excursion_Source": "Recipe: etch rate",
+    "Scenario_Dominant_Penalty": "Recipe: etch rate",
     "Scenario_Total_Penalty": 11.0055,
     "source_index": 173895
   },
@@ -215,7 +215,7 @@
     "Pass_Fail_Status": "Pass",
     "Scenario_Yield_Percentage": 86.649,
     "Scenario_Low_Yield_Flag": 0,
-    "Scenario_Excursion_Source": "Recipe: gas flow",
+    "Scenario_Dominant_Penalty": "Recipe: gas flow",
     "Scenario_Total_Penalty": 11.5132,
     "source_index": 49245
   },
@@ -237,7 +237,7 @@
     "Pass_Fail_Status": "Pass",
     "Scenario_Yield_Percentage": 83.35,
     "Scenario_Low_Yield_Flag": 0,
-    "Scenario_Excursion_Source": "Recipe: pressure",
+    "Scenario_Dominant_Penalty": "Recipe: pressure",
     "Scenario_Total_Penalty": 13.8362,
     "source_index": 24638
   },
@@ -259,7 +259,7 @@
     "Pass_Fail_Status": "Pass",
     "Scenario_Yield_Percentage": 79.708,
     "Scenario_Low_Yield_Flag": 1,
-    "Scenario_Excursion_Source": "Recipe: temperature",
+    "Scenario_Dominant_Penalty": "Recipe: temperature",
     "Scenario_Total_Penalty": 18.4138,
     "source_index": 26506
   }

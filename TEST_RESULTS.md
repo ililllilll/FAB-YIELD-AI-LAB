@@ -1,137 +1,179 @@
-# TEST RESULTS
+# TEST RESULTS · v1.2.0 FINAL
 
-최종 검수 일자: 2026-07-12
+검수일: 2026-07-13
 
-이 문서는 자동 정적 검증, 로컬 Python 엔진 검증, HTTP·하위 경로 검증, 브라우저 UI 검증 결과를 기록합니다. 마지막 배포 환경에서는 CDN과 GitHub Pages 상태가 달라질 수 있으므로 `GITHUB_UPLOAD_GUIDE.md`의 업로드 후 확인도 수행해야 합니다.
+## 1. 정적·데이터 무결성
 
-## 검수 요약
+`python scripts/validate_project.py`
 
-| 영역 | 상태 | 결과 |
-|---|---|---|
-| 필수 파일·100 MB 제한 | 통과 | 26개 필수 항목, 최대 파일 14.55 MiB |
-| NPZ shape·target 분리 | 통과 | 250,000 × 42, Original/Scenario 별도 배열 |
-| JS·Worker 문법 | 통과 | Node syntax check |
-| Python 문법 | 통과 | `py_compile` |
-| QUICK Original 시간 분할 | 통과 | 기준선 수준·no-signal 판정 확인 |
-| QUICK Scenario 시간 분할 | 통과 | 실제 학습 가능한 신호 확인 |
-| STANDARD Scenario 시간 분할 | 통과 | 실제 학습 가능한 신호 확인 |
-| 랜덤 분할·Random Forest | 통과 | QUICK 실제 엔진 실행 |
-| 개별 사례·what-if | 통과 | 중앙값 대체 10개 후보, 9개 변경 penalty 계산 |
-| JSON·CSV·HTML 다운로드 | 통과 | payload/report generator + browser CSV 1.0 MB |
-| 375px·430px·데스크톱 | 통과 | iframe viewport 시각·overflow·font·button 측정 |
-| GitHub Pages 하위 경로 | 통과 | `/fab-yield-ai-lab/` HTTP 200 경로 검수 |
+통과 항목:
 
-## 확인된 모델 결과
+- 필수 파일 26개 이상 존재
+- 개별 파일 모두 100 MiB 미만
+- 최대 파일 `data/yield_lab_250k.npz` 약 14.55 MiB
+- HTML ID 중복 없음
+- app.js DOM 참조 누락 없음
+- ES module Worker 사용, classic loader 없음
+- App/Worker build `1.2.0` 일치
+- GitHub Pages 하위 경로 상대 URL 구조 확인
+- FULL 제거, ADVANCED 존재
+- 다운로드 초기 비활성화
+- 모바일 QUICK 기본 처리와 ADVANCED 경고 존재
+- 범주 코드·feature 생성 시점 경고 존재
+- 250,000행 × 42열 NPZ와 타깃 분리 확인
+- 250,000행 전체 감사 핵심 수치 확인
 
-수치는 고정 결과를 UI에 박아 넣지 않으며 브라우저가 실제로 다시 계산합니다. 아래는 엔진 정상 여부를 확인한 한 번의 로컬 실행 기록입니다.
+결과: **통과**
 
-### QUICK · Extra Trees · 시간 분할 · Original
+## 2. 분류 기준선 학습 데이터 전용 테스트
 
-- 학습 20,000행 / 테스트 20,000행
-- 기준선 MAE 10.028
-- 모델 MAE 10.116
-- R² −0.025
-- 다수 class 기준선 Accuracy 0.899
-- 모델 Accuracy 0.899
-- ROC-AUC 0.520
-- F1 0.001
-- 판정: `no-signal`
+`python scripts/baseline_training_only_test.py`
 
-### QUICK · Extra Trees · 시간 분할 · Educational Scenario
+의도적으로 테스트 label은 양성 80%, 학습 label은 양성 20%로 구성했습니다.
 
-- 학습 20,000행 / 테스트 20,000행
-- 기준선 MAE 4.697
-- 모델 MAE 2.144
-- R² 0.784
-- Accuracy 0.863
-- ROC-AUC 0.939
-- PR-AUC 0.889
-- F1 0.798
+결과:
 
-### STANDARD · Extra Trees · 시간 분할 · Educational Scenario
+- 기준선 majority class: 0
+- 기준선 결정 근거: 학습 positive rate 0.2
+- 테스트 positive rate 0.8은 majority class 선택에 미사용
+- `majority_source`: `training_labels_only`
 
-- 학습 80,000행 / 테스트 50,000행
-- 기준선 MAE 4.712
-- 모델 MAE 1.924
-- R² 0.827
-- Accuracy 0.881
-- ROC-AUC 0.952
-- PR-AUC 0.913
-- Recall 0.804
-- Precision 0.838
-- F1 0.820
+결과: **통과**
 
-동일 STANDARD 설정을 Pyodide ES module Worker가 연결된 실제 브라우저에서도 실행했습니다. 80,000행 학습과 50,000행 테스트가 완료됐고 R² 0.827, ROC-AUC 0.952, F1 0.820이 화면에 표시됐습니다.
+## 3. QUICK Original 실제 엔진 실행
 
-### QUICK · Random Forest · 랜덤 분할 · Educational Scenario
+명령:
 
-- 학습 pool 167,500행 / 테스트 pool 82,500행에서 각각 20,000행 고정 표본
-- 기준선 MAE 4.709
-- 모델 MAE 2.136
-- R² 0.786
-- Accuracy 0.862
-- ROC-AUC 0.935
-- PR-AUC 0.880
-- Recall 0.736
-- Precision 0.833
-- F1 0.782
+```bash
+python scripts/model_smoke_test.py --mode original --model extra_trees --preset quick --split time
+```
 
-시간 분할과 랜덤 분할 selector, Extra Trees와 Random Forest selector가 실제 engine config에 전달되는 것을 확인했습니다.
+로컬 CPython/scikit-learn 실행 결과:
 
-실행 환경, scikit-learn/Pyodide version, model implementation 차이로 마지막 소수점은 달라질 수 있습니다. Original은 기준선 수준, Scenario는 학습 가능이라는 방향이 바뀌면 split·feature·target을 재점검해야 합니다.
+- 학습/테스트: 20,000 / 20,000
+- 최종 ZIP 재압축 해제 실행 시간: 약 11.40초
+- Peak RSS: 약 633,640 KB
+- Baseline MAE: 10.027956
+- Model MAE: 10.115564
+- RMSE: 11.721743
+- R²: −0.025229
+- Accuracy: 0.898900
+- Baseline Accuracy: 0.899150
+- ROC-AUC: 0.519852
+- PR-AUC: 0.107057
+- F1: 0.000988
+- 기준선 majority source: training labels only
 
-## 브라우저 기능 전수 확인
+판정: **원본 타깃 학습 신호 없음**
 
-- 5개 상단 메뉴 모두 선택 상태와 panel 전환 확인
-- 데이터 감사: 기본 5개 검사 실행, 결과 5개, progress 100%, `타깃 재검토 필요` 판정 확인
-- 공정 지식: 11개 카드, 검색 결과 1개 필터, accordion 열기 확인
-- Scenario QUICK: Pyodide 314.0.2, Python 3.14.2, NumPy 2.4.3, scikit-learn 1.8.0 연결 확인
-- Original QUICK: 기준선 MAE 10.028 vs 모델 10.116, R² −0.025, Accuracy 0.899 vs 기준선 0.899, ROC-AUC 0.520, `no-signal` 확인
-- 원인 분석: importance 12행, 분포 6행, case 14개, commonality 4종, preview 10행, DOE 3개, scenario Pareto 확인
-- what-if: 초기 변경 0개와 score 0.00 확인. 온도를 813.06→300으로 바꿨을 때 변경 1개, 예측 66.18→75.26%, penalty 포함 score +7.01 확인. 복원 후 다시 0.00 확인
-- 예측 CSV: 브라우저 Worker가 20,000개 테스트 행 CSV 약 1.0 MB 생성, 버튼 복구와 완료 알림 확인
-- JSON/HTML: 순수 generator smoke test 8개 assertion 통과. JSON 1,936 bytes fixture, self-contained HTML 5,664 bytes fixture, scenario·한계·what-if 포함 확인. 실제 결과에서는 feature/commonality 행 수에 따라 더 커짐
-- 새로고침 후 Worker·데이터를 다시 내려받아 Scenario QUICK 재실행 완료
+## 4. QUICK Scenario 실제 엔진 실행
 
-## 반응형 확인
+- 학습/테스트: 20,000 / 20,000
+- 최종 ZIP 재압축 해제 실행 시간: 약 10.67초
+- Peak RSS: 약 631,480 KB
+- Baseline MAE: 4.696817
+- Model MAE: 2.143533
+- RMSE: 2.695580
+- R²: 0.784122
+- Accuracy: 0.862700
+- ROC-AUC: 0.938669
+- PR-AUC: 0.889342
+- F1: 0.797969
 
-같은 하위 경로 페이지를 375px과 430px iframe viewport로 직접 렌더링하고 데스크톱과 비교했습니다.
+판정: **교육용 생성 규칙 신호 학습 정상**
 
-- 375px 문서 client width 360px, body scroll width 360px: 의도하지 않은 가로 overflow 없음
-- 430px 문서 client width 415px, body scroll width 415px: 의도하지 않은 가로 overflow 없음
-- 상단 메뉴만 의도적으로 가로 scroll 가능
-- body font 16px
-- 공통 action button min-height 46px
-- 375px에서는 hero headline 31px 보정 media query 적용
-- 카드 1열, fact 2열, what-if 비교 세로 전환, 차트 width 100% 확인
+## 5. ADVANCED Scenario 실제 엔진 실행
 
-데스크톱에서는 hero, 5단 nav, 2열 importance/ground-truth chart, 표가 겹치지 않는 것을 시각 확인했습니다.
+초기 후보 80,000/40,000·64 trees는 10분 제한 안에 완료되지 않아 폐기했습니다. 최종 설정을 50,000/30,000·48 trees로 낮춘 뒤 실행했습니다.
 
-## 하위 경로 HTTP 확인
+- 최종 ZIP 재압축 해제 실행 시간: 약 24.34초
+- Peak RSS: 약 448,768 KB
+- Baseline MAE: 4.710764
+- Model MAE: 2.026090
+- RMSE: 2.550080
+- R²: 0.807525
+- Accuracy: 0.874067
+- ROC-AUC: 0.947770
+- PR-AUC: 0.905269
+- F1: 0.815779
 
-정적 파일 전체를 `/fab-yield-ai-lab/` 아래에 배치한 로컬 HTTP 서버에서 다음 경로가 모두 HTTP 200을 반환했습니다.
+결과: **완료·통과**
 
-- `index.html`
-- `assets/styles.css`, `assets/app.js`, `assets/charts.js`
-- `workers/yield-worker.mjs`
-- `python/yield_lab.py`
-- `data/dataset_summary.json`
-- `data/yield_lab_250k.npz` (15,252,111 bytes)
+주의: 이 수치는 로컬 CPython 기준입니다. Pyodide·모바일 브라우저에서는 실행 시간과 메모리 사용량이 더 커질 수 있습니다.
 
-## 자동 정적 검사
+## 6. 다운로드 산출물 실제 생성
 
-`scripts/validate_project.py` 결과:
+동일 Python 엔진의 QUICK Scenario 결과로 실제 생성했습니다.
 
-- 105개 HTML ID 중복 없음
-- app.js의 96개 DOM ID 참조 모두 존재
-- Worker에 classic loader 없음
-- `new Worker(..., { type: "module" })` 확인
-- `document.baseURI`와 Worker base URL 상대 경로 확인
-- 250,000 × 42 NPZ, 250,000 cause label 확인
-- 원본·scenario target 별도 배열 확인
-- 42개 feature에 식별자·검사 후 결과·타깃 누수 없음
-- 모든 개별 파일 100 MiB 미만
+- 예측 CSV: 20,000개 테스트 예측, 약 988 KiB
+- 결과 JSON: 약 41 KiB
+- self-contained HTML 보고서: 약 7.5 KiB
+- case explanation 및 what-if 결과 포함
+- HTML doctype, Scenario 경고, 프로젝트 버전 확인
 
-## 전달된 원본 ZIP 제한
+`node scripts/download_state_test.mjs` 결과:
 
-첨부된 원본 Kaggle ZIP은 CSV 압축 stream이 끝나기 전에 잘려 있었습니다. 복구된 171,074개 완전 행으로 추가 감사 항목을 직접 계산했고, 25만 행 전체 감사는 인계 ZIP의 감사 JSON을 사용했습니다. 브라우저 학습용 25만 행 NPZ는 온전하며 shape와 배열을 직접 검증했습니다.
+- 결과 없음: 3개 버튼 비활성
+- 정상 결과 있음: 활성
+- 실행 중: 비활성
+- 오류·중단·초기화 코드 경로에 결과 폐기 및 비활성 처리 존재
+
+결과: **통과**
+
+## 7. Original/Scenario 용어와 보고서
+
+- Original: Pass/Fail, Pass군 vs Fail군, 월별 Fail 비율
+- Scenario: 정상/저수율, 정상군 vs 저수율군, 월별 저수율 비율
+- Original JSON·보고서에는 scenario penalty와 what-if 비포함
+- Scenario 보고서에는 `Scenario_Dominant_Penalty` 교육용 경고 포함
+
+`node scripts/mode_terminology_test.mjs` 및 `node scripts/report_smoke_test.mjs`: **통과**
+
+## 8. 모바일·데스크톱 레이아웃
+
+Chromium에 최종 HTML과 CSS를 직접 주입해 다음 viewport로 렌더링했습니다.
+
+- 375 × 812
+- 430 × 932
+- 1440 × 1000
+
+확인 결과:
+
+- 페이지 전체 수평 overflow 없음
+- 375px·430px에서 QUICK 기본 표시
+- 다운로드 3개 버튼 초기 비활성
+- 1열 컨트롤과 버튼 폭 정상
+- 데스크톱 2열 모델 레이아웃 정상
+
+스크린샷은 검수 환경에서 확인했습니다.
+
+제한: 이 환경의 Chromium은 `localhost`, `file://`, 임의 테스트 도메인 탐색을 관리자 정책으로 차단했습니다. 따라서 실제 HTTP 페이지 내 Pyodide Worker 클릭 실행은 완료했다고 표시하지 않습니다. 정적 Chromium 렌더, 동일 Python 엔진 실행, JS 함수 테스트로 대체했습니다.
+
+## 9. 하위 경로·Worker·Pyodide 경로
+
+`node scripts/subpath_url_test.mjs`
+
+예시 저장소 기준 확인 URL:
+
+- `/FAB-YIELD-AI-LAB/workers/yield-worker.mjs`
+- `/FAB-YIELD-AI-LAB/python/yield_lab.py`
+- `/FAB-YIELD-AI-LAB/data/yield_lab_250k.npz`
+
+- `document.baseURI` 기준 Worker 생성 확인
+- Worker `baseUrl` 기준 Python·data 파일 요청 확인
+- `pyodide.mjs` ES module loader 확인
+- classic `importScripts()` 없음
+
+결과: **통과**
+
+## 10. 배포 후 필수 확인
+
+실제 GitHub Pages 배포 후 다음은 사용자가 한 번 확인해야 합니다.
+
+1. QUICK Scenario 실행 완료
+2. QUICK Original 무신호 판정
+3. 예측 CSV·JSON·HTML 다운로드
+4. 모바일 Safari·Chrome에서 QUICK 실행
+5. CDN 차단 환경에서 오류 카드의 단계·URL 표시
+
+위 항목은 현재 검수 환경의 네트워크·브라우저 정책 때문에 배포 사이트에서 최종 확인이 필요합니다.

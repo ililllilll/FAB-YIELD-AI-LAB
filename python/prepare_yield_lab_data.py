@@ -165,7 +165,7 @@ def build_scenario(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
         {
             "Scenario_Yield_Percentage": scenario_yield.round(3),
             "Scenario_Low_Yield_Flag": (scenario_yield < 80.0).astype(np.int8),
-            "Scenario_Excursion_Source": dominant,
+            "Scenario_Dominant_Penalty": dominant,
             "Scenario_Total_Penalty": (0.48 * penalties.sum(axis=1)).round(4),
         },
         index=df.index,
@@ -241,9 +241,9 @@ def main() -> None:
         time_year=time_year,
     )
 
-    cause_names = sorted(scenario["Scenario_Excursion_Source"].unique().tolist())
+    cause_names = sorted(scenario["Scenario_Dominant_Penalty"].unique().tolist())
     cause_to_id = {name: idx for idx, name in enumerate(cause_names)}
-    cause_id = scenario["Scenario_Excursion_Source"].map(cause_to_id).to_numpy(np.int16)
+    cause_id = scenario["Scenario_Dominant_Penalty"].map(cause_to_id).to_numpy(np.int16)
     np.savez_compressed(args.out / "yield_lab_causes.npz", cause_id=cause_id)
 
     with (args.out / "feature_names.json").open("w", encoding="utf-8") as handle:
@@ -258,7 +258,7 @@ def main() -> None:
         "yield_std": float(scenario["Scenario_Yield_Percentage"].std()),
         "low_yield_threshold": 80.0,
         "low_yield_rate": float(scenario["Scenario_Low_Yield_Flag"].mean()),
-        "cause_counts": scenario["Scenario_Excursion_Source"].value_counts().to_dict(),
+        "cause_counts": scenario["Scenario_Dominant_Penalty"].value_counts().to_dict(),
         "time_split": {
             "train_years": sorted(int(v) for v in np.unique(time_year[time_year < 2025])),
             "test_years": sorted(int(v) for v in np.unique(time_year[time_year >= 2025])),
@@ -282,7 +282,7 @@ def main() -> None:
     # Representative cases: one row close to the median scenario yield for each cause.
     representatives = []
     merged = pd.concat([df[preview_columns], scenario], axis=1)
-    for cause, group in merged.groupby("Scenario_Excursion_Source", dropna=False):
+    for cause, group in merged.groupby("Scenario_Dominant_Penalty", dropna=False):
         median = group["Scenario_Yield_Percentage"].median()
         idx = (group["Scenario_Yield_Percentage"] - median).abs().idxmin()
         row = merged.loc[idx].to_dict()

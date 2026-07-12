@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static and data integrity checks for the GitHub Pages package."""
+"""Static and data-integrity checks for FAB YIELD AI LAB v1.2 FINAL."""
 from __future__ import annotations
 
 import json
@@ -9,7 +9,6 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import numpy as np
-
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_BYTES = 100 * 1024 * 1024
@@ -22,7 +21,7 @@ REQUIRED = [
     "data/yield_lab_250k.npz", "data/yield_lab_causes.npz", "data/feature_names.json",
     "data/cause_names.json", "data/dataset_summary.json", "data/scenario_ground_truth.json",
     "data/representative_cases.json", "data/yield_lab_preview_2000.csv",
-    "data/data_provenance.json", "data/partial_audit_summary.json",
+    "data/data_provenance.json", "data/full_audit_summary.json",
 ]
 
 
@@ -51,16 +50,19 @@ def main() -> int:
     for relative in REQUIRED:
         if not (ROOT / relative).is_file():
             fail(f"missing required file: {relative}", errors)
+    if (ROOT / "data/partial_audit_summary.json").exists():
+        fail("obsolete partial_audit_summary.json is still present", errors)
     if errors:
         return 1
     ok(f"required package files: {len(REQUIRED)}")
 
-    oversized = [(path.relative_to(ROOT), path.stat().st_size) for path in ROOT.rglob("*") if path.is_file() and path.stat().st_size >= MAX_BYTES]
+    files = [path for path in ROOT.rglob("*") if path.is_file()]
+    oversized = [(path.relative_to(ROOT), path.stat().st_size) for path in files if path.stat().st_size >= MAX_BYTES]
     if oversized:
         for path, size in oversized:
             fail(f"file >=100 MiB: {path} ({size})", errors)
     else:
-        largest = max((path for path in ROOT.rglob("*") if path.is_file()), key=lambda path: path.stat().st_size)
+        largest = max(files, key=lambda path: path.stat().st_size)
         ok(f"all individual files <100 MiB; largest={largest.relative_to(ROOT)} {largest.stat().st_size / 1048576:.2f} MiB")
 
     index = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -94,6 +96,47 @@ def main() -> int:
         fail("subpath-safe URL handling missing", errors)
     else:
         ok("document.baseURI and Worker base URL handling found")
+    if 'APP_BUILD = "1.2.0"' not in app or 'WORKER_BUILD = "1.2.0"' not in worker:
+        fail("v1.2.0 app/worker build markers do not match", errors)
+    else:
+        ok("v1.2.0 app/worker build markers match")
+
+    final_expectations = {
+        "FULL mode removed": 'value="full"' not in index and '"full": {' not in (ROOT / "python/yield_lab.py").read_text(encoding="utf-8"),
+        "ADVANCED mode present": 'value="advanced"' in index and '"advanced": {' in (ROOT / "python/yield_lab.py").read_text(encoding="utf-8"),
+        "download buttons initially disabled": all(f'id="{button}" type="button" disabled' in index for button in ["download-json", "download-csv", "download-report"]),
+        "download availability guard": "function updateDownloadAvailability" in app and "state.result = null;" in app,
+        "mobile QUICK default": "applyResponsivePresetDefault" in app and "max-width: 820px" in app,
+        "desktop warning": "데스크톱 권장" in app and "preset-guidance" in index,
+        "feature timing warning": all(token in index for token in ["범주 코드", "Downtime_Minutes", "Remaining_Equipment_Life"]),
+    }
+    for label, passed in final_expectations.items():
+        if passed:
+            ok(label)
+        else:
+            fail(label, errors)
+
+    engine = (ROOT / "python/yield_lab.py").read_text(encoding="utf-8")
+    if "_classification_metrics(c_test, probability, c_train)" not in engine or '"majority_source": "training_labels_only"' not in engine:
+        fail("classification baseline is not grounded in training labels", errors)
+    else:
+        ok("classification baseline uses training labels only")
+
+    text_targets = [
+        ROOT / "index.html", ROOT / "README.md", ROOT / "DATA_AUDIT.md", ROOT / "TEST_RESULTS.md",
+        ROOT / "assets/app.js", ROOT / "assets/report.js", ROOT / "data/data_provenance.json",
+    ]
+    obsolete = ["171,074", "partial_audit", "복구 행", "CSV 뒷부분이 잘려", '"status": "truncated"']
+    hits = []
+    for path in text_targets:
+        text = path.read_text(encoding="utf-8")
+        for token in obsolete:
+            if token in text:
+                hits.append(f"{path.relative_to(ROOT)}:{token}")
+    if hits:
+        fail(f"obsolete truncation references: {hits}", errors)
+    else:
+        ok("obsolete truncated/recovered-row claims removed")
 
     with np.load(ROOT / "data/yield_lab_250k.npz", allow_pickle=False) as data:
         expected = {
@@ -118,9 +161,15 @@ def main() -> int:
 
     with np.load(ROOT / "data/yield_lab_causes.npz", allow_pickle=False) as causes:
         if causes["cause_id"].shape != (250_000,):
-            fail(f"unexpected cause shape: {causes['cause_id'].shape}", errors)
+            fail(f"unexpected penalty label shape: {causes['cause_id'].shape}", errors)
         else:
-            ok("cause labels cover 250,000 rows")
+            ok("educational dominant-penalty labels cover 250,000 rows")
+
+    preview_header = (ROOT / "data/yield_lab_preview_2000.csv").open(encoding="utf-8").readline().strip()
+    if "Scenario_Dominant_Penalty" not in preview_header or "Scenario_Excursion_Source" in preview_header:
+        fail("preview CSV scenario penalty column is not renamed", errors)
+    else:
+        ok("preview CSV uses Scenario_Dominant_Penalty")
 
     feature_names = json.loads((ROOT / "data/feature_names.json").read_text(encoding="utf-8"))
     banned = {
@@ -134,20 +183,29 @@ def main() -> int:
     if leaked:
         fail(f"banned/leakage features in model matrix: {leaked}", errors)
     else:
-        ok(f"42 feature names exclude identifiers, post-inspection outputs, and targets")
+        ok("42 feature names exclude identifiers, post-inspection outputs, and targets")
 
-    summary = json.loads((ROOT / "data/dataset_summary.json").read_text(encoding="utf-8"))
-    audit = summary["original_audit"]
+    audit = json.loads((ROOT / "data/full_audit_summary.json").read_text(encoding="utf-8"))
     checks = {
-        "rows": audit["rows"] == 250_000,
-        "columns": audit["columns"] == 45,
-        "missing": audit["defect_type_missing_rows"] == 41_237,
-        "functional_gt_total": audit["functional_gt_total_rows"] == 74_485,
+        "rows": audit["shape"]["rows"] == 250_000,
+        "columns": audit["shape"]["columns"] == 45,
+        "missing": audit["defect_type_missing"]["missing_rows"] == 41_237,
+        "functional_gt_total": audit["die_logic"]["functional_gt_total_rows"] == 74_485,
+        "complete_duplicates": audit["duplicates"]["complete_row_duplicates_excluding_first"] == 0,
+        "wafer_unique": audit["identifiers"]["Wafer_ID"]["unique_values"] == 49_670,
+        "batch_unique": audit["identifiers"]["Batch_ID"]["unique_values"] == 5_000,
     }
     if not all(checks.values()):
-        fail(f"audit summary mismatch: {checks}", errors)
+        fail(f"full audit summary mismatch: {checks}", errors)
     else:
-        ok("audit summary key counts match handoff")
+        ok("full 250,000-row audit key counts verified")
+
+    provenance = json.loads((ROOT / "data/data_provenance.json").read_text(encoding="utf-8"))
+    raw = provenance["attached_raw_archive_status"]
+    if raw.get("status") != "complete_and_verified" or raw.get("verified_shape") != [250000, 45]:
+        fail("data provenance does not mark complete verified raw CSV", errors)
+    else:
+        ok("data provenance marks complete verified 250,000-row CSV")
 
     if errors:
         print(f"\n{len(errors)} validation error(s)")

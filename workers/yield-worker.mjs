@@ -1,4 +1,4 @@
-const WORKER_BUILD = "1.0.0";
+const WORKER_BUILD = "1.2.0";
 const PYODIDE_VERSION = "314.0.2";
 const PYODIDE_INDEX = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 const RETRY_GUIDE = "인터넷 연결을 확인하고 저장소 파일을 모두 업로드했는지 확인한 뒤, Ctrl+F5 또는 시크릿 창에서 다시 시도해 주세요.";

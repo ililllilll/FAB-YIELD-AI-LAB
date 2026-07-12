@@ -1,4 +1,4 @@
-Wafer_ID,Batch_ID,Fab_ID,Production_Line,Equipment_ID,Material_Type,Timestamp,Process_Temperature_C,Process_Pressure_Pa,RF_Power_W,Gas_Flow_Rate,Air_Particle_Count,Maintenance_Status,Yield_Percentage,Pass_Fail_Status,Scenario_Yield_Percentage,Scenario_Low_Yield_Flag,Scenario_Excursion_Source,Scenario_Total_Penalty
+Wafer_ID,Batch_ID,Fab_ID,Production_Line,Equipment_ID,Material_Type,Timestamp,Process_Temperature_C,Process_Pressure_Pa,RF_Power_W,Gas_Flow_Rate,Air_Particle_Count,Maintenance_Status,Yield_Percentage,Pass_Fail_Status,Scenario_Yield_Percentage,Scenario_Low_Yield_Flag,Scenario_Dominant_Penalty,Scenario_Total_Penalty
 W006700,B01172,FAB017,6,EQ0403,SOI,2025-04-18 21:05:00,359.84,889.68,2530.01,326.54,180,Scheduled,73.19,Pass,87.275,0,Recipe: pressure,10.1672
 W047473,B02965,FAB011,16,EQ0847,Gallium Arsenide,2023-01-25 10:00:00,511.19,1932.39,3003.37,46.64,446,Required,86.74,Pass,87.474,0,Environment: particles,11.8254
 W034177,B00157,FAB016,1,EQ0797,Silicon,2025-02-01 14:08:00,890.86,298.31,1075.33,215.44,478,Required,89.14,Pass,75.525,1,Recipe: temperature,22.5216

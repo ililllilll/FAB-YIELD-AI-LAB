@@ -18,7 +18,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=["original", "scenario"], default="scenario")
     parser.add_argument("--model", choices=["extra_trees", "random_forest"], default="extra_trees")
-    parser.add_argument("--preset", choices=["quick", "standard", "full"], default="quick")
+    parser.add_argument("--preset", choices=["quick", "standard", "advanced"], default="quick")
     parser.add_argument("--split", choices=["time", "random"], default="time")
     args = parser.parse_args()
 

@@ -1,18 +1,55 @@
 {
   "project": "FAB YIELD AI LAB",
+  "project_version": "1.2.0-final",
   "source_title": "Semiconductor Yield Analytics Dataset",
   "source_url": "https://www.kaggle.com/datasets/roshaaann30/semiconductor-yield-analytics-dataset",
   "source_claim": "Kaggle-hosted dataset; the supplied files do not establish that it was collected in a real semiconductor fab.",
   "license_status": "No license metadata was found in the supplied ZIP files. Confirm the current license on the Kaggle source page before reuse.",
-  "original_declared_shape": [250000, 45],
-  "browser_matrix_shape": [250000, 42],
-  "browser_matrix_source": "Prepared handoff NPZ produced by prepare_yield_lab_data.py from the original 250,000-row CSV.",
   "attached_raw_archive_status": {
-    "status": "truncated",
-    "archive_bytes_received": 18677760,
-    "expected_compressed_csv_bytes": 27292431,
-    "complete_rows_recovered": 171074,
-    "impact": "The site uses the intact 250,000-row prepared NPZ for browser modeling. Full-dataset audit figures come from the supplied audit artifact; extra checks not present there are labeled as recovered-row checks."
+    "status": "complete_and_verified",
+    "archive_filename": "archive (1)(1).zip",
+    "archive_bytes": 27293645,
+    "archive_sha256": "97058b1986552afd2128e894538c8c856c4be858ccbaa78af6ff5589d52b9554",
+    "zip_integrity_test": "passed",
+    "csv_filename": "Semiconductor_Manufacturing_Yield_Analytics_250k.csv",
+    "csv_bytes": 68981811,
+    "csv_sha256": "2871ac608684033e420a57f876291fe09992955afc57bc50b75add99d1fba2f0",
+    "verified_shape": [
+      250000,
+      45
+    ],
+    "impact": "All audit figures in this build were recomputed directly from the complete 250,000-row CSV."
   },
-  "scenario_notice": "Scenario targets are deterministic educational labels, not original measurements, validated fab recipes, or process-change instructions."
+  "browser_matrix_shape": [
+    250000,
+    42
+  ],
+  "browser_matrix_source": "Regenerated from the verified complete 250,000-row CSV with python/prepare_yield_lab_data.py.",
+  "browser_matrix_sha256": "a446188534eed3eb31a968303eff32bc40eefbbe01d2fcd0087f1bd177b0b1e9",
+  "scenario_notice": "Scenario targets are deterministic educational labels. Scenario_Dominant_Penalty is the largest term in the educational penalty generator, not a confirmed fab excursion cause, measured root cause, real recipe, or process-change instruction.",
+  "model_runtime_policy": {
+    "presets": {
+      "quick": {
+        "train_limit": 20000,
+        "test_limit": 20000,
+        "trees": 36,
+        "max_depth": 16
+      },
+      "standard": {
+        "train_limit": 35000,
+        "test_limit": 25000,
+        "trees": 40,
+        "max_depth": 14
+      },
+      "advanced": {
+        "train_limit": 50000,
+        "test_limit": 30000,
+        "trees": 48,
+        "max_depth": 16,
+        "desktop_recommended": true
+      }
+    },
+    "classification_baseline": "majority class selected from training labels only",
+    "mobile_default": "quick at viewport width <= 820px"
+  }
 }

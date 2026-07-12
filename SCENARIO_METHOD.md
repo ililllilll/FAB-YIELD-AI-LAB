@@ -1,40 +1,43 @@
 # EDUCATIONAL SCENARIO METHOD
 
-## 1. 목적과 표시 원칙
+## 1. 목적
 
-교육용 scenario는 원본 250,000개 공정 행을 유지하면서 예측·설명·what-if 실습이 가능한 별도 타깃을 만드는 장치입니다.
+원본 250,000개 공정 record를 유지하면서 예측·설명·what-if 실습이 가능하도록 별도의 교육용 타깃을 생성합니다.
 
-생성되는 열:
+생성 열:
 
 - `Scenario_Yield_Percentage`
 - `Scenario_Low_Yield_Flag`
-- `Scenario_Excursion_Source`
+- `Scenario_Dominant_Penalty`
 - `Scenario_Total_Penalty`
 
 원본 `Yield_Percentage`와 `Pass_Fail_Status`는 수정하거나 덮어쓰지 않습니다.
 
-반드시 함께 표시할 문장:
+## 2. `Scenario_Dominant_Penalty`의 정확한 의미
 
-> Educational synthetic scenario labels; not original fab measurements or real recipes.
+이 값은 교육용 수율 생성식에 포함된 여러 penalty 중 **한 행에서 값이 가장 큰 항목**입니다.
 
-한국어 표현:
+다음 의미가 아닙니다.
 
-> 교육용 가상 scenario label이며, 실제 fab 측정 수율·실제 recipe·공정 변경 지시가 아닙니다.
+- 실제 fab excursion 원인
+- 실제 root cause
+- 검증된 불량 원인
+- 실제 recipe 처방
+- 공정 변경 지시
 
-## 2. 재현성
+따라서 사용자 화면에서는 `교육용 지배 penalty`, `가상 penalty Pareto`로 표시합니다.
 
-- random seed: 42
+## 3. 재현성
+
+- Random seed: 42
 - 생성 코드: `python/prepare_yield_lab_data.py`
-- 수율 범위 clip: 50.0~99.5%
+- 수율 clip: 50.0~99.5%
 - 저수율 threshold: 80.0%
+- 평균 scenario yield: 82.2647%
+- 표준편차: 5.7902%p
+- 저수율 비율: 33.9636%
 
-실제 생성된 요약:
-
-- 평균 82.2647%
-- 표준편차 5.7902%p
-- 저수율 비율 33.9636%
-
-## 3. 교육용 material window
+## 4. 교육용 material window
 
 | Material | Temperature | Pressure | RF Power | Gas Flow | Deposition | Etch |
 |---|---:|---:|---:|---:|---:|---:|
@@ -43,54 +46,59 @@
 | Silicon Carbide | 750 | 3000 | 3200 | 320 | 3.5 | 9.5 |
 | Gallium Arsenide | 350 | 1800 | 1600 | 220 | 6.0 | 4.5 |
 
-이 수치는 원본 데이터에서 과학적으로 추정한 최적점이나 실제 fab recipe가 아닙니다. 다양한 material별 비선형 학습 신호를 만들기 위해 정한 교육용 가상 중심점입니다.
+이 값은 실제 최적 recipe가 아니라 교육용 비선형 신호를 만들기 위한 가상 중심점입니다.
 
-## 4. Penalty 구조
-
-recipe penalty는 중심점에서 벗어난 정도의 제곱을 scale로 나눈 뒤 cap을 적용합니다.
+## 5. Penalty 구조
 
 ```text
 clipped_square = min(((x − center) / scale)², 3)
+
+Scenario Yield
+= clip(98 − 0.48 × Σ(penalties) + Normal(0, 1.8), 50, 99.5)
 ```
 
-적용 요인:
+적용 항목:
 
 - Recipe: temperature, pressure, RF power, gas flow, deposition rate, etch rate
 - Environment: particles, humidity
 - Equipment: age, maintenance, downtime
 - Interaction: high RF + low pressure, high temperature + low gas, old equipment + maintenance required
 
-수율 생성식:
+## 6. 지배 penalty 분포의 한계
 
-```text
-Scenario Yield
-= clip(98 − 0.48 × Σ(penalties) + Normal(0, 1.8), 50, 99.5)
-```
+현재 생성 결과는 다음처럼 크게 치우쳐 있습니다.
 
-가장 큰 penalty가 1.2 미만이면 dominant cause를 `Normal variation`으로 표시합니다. interaction penalty는 총수율에는 포함되지만 이번 데이터에서 dominant cause로 선택되지 않아 cause ID 목록은 12개입니다.
+- Recipe: temperature 121,214행
+- Recipe: pressure 48,064행
+- Recipe: RF power 36,234행
+- Environment: particles 13,486행
+- Normal variation 8행
+- Equipment: downtime 5행
 
-## 5. Ground truth 비교
+이는 현실적인 정상군과 희소 excursion을 주입한 데이터가 아니라 **모든 행에 연속적인 penalty를 계산한 simulator**입니다. 따라서 Pareto는 실제 이상 원인 빈도가 아니라 생성식에서 지배적인 penalty 항목의 분포입니다.
 
-`scenario_ground_truth.json`은 각 penalty의 평균, 95 percentile, 최대값을 담습니다. 사이트는 이 교육용 규칙 강도와 tree importance를 정규화해 비교합니다.
+## 7. Original/Scenario 분리
 
-이 비교의 목적은 모델이 의도한 생성 규칙을 어느 정도 회복했는지 확인하는 것입니다. 실제 공정 원인을 발견했다는 뜻이 아닙니다.
+- Original 모드: Yield_Percentage, Pass/Fail만 사용
+- Scenario 모드: Scenario Yield, 정상/저수율, 교육용 지배 penalty 사용
+- Original 개별 사례·차트·보고서에는 scenario penalty를 표시하지 않음
+- What-if는 Scenario 모드에서만 활성화
 
-## 6. 금지 표현
-
-사용하지 않는 표현:
-
-- 실제 최적 온도·압력
-- fab에서 검증된 recipe
-- 실제 수율 개선량
-- 원인 확정
-- 모델이 제시한 공정 처방
+## 8. 권장·금지 표현
 
 권장 표현:
 
 - 교육용 가상 recipe window
+- 교육용 지배 penalty
+- 가상 penalty Pareto
 - 모델 기반 what-if
-- 점검 후보
 - 추가 검증 후보
-- DOE 요인·범위 후보
-- 교육용 생성 규칙 재현
+- DOE 요인 후보
 
+금지 표현:
+
+- 실제 최적 온도·압력
+- fab에서 검증된 recipe
+- 실제 수율 개선량
+- 실제 excursion 원인 확정
+- 모델이 제시한 공정 처방

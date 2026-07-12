@@ -12,7 +12,59 @@
     "timestamp_quarter_match_rate": 1.0,
     "timestamp_day_match_rate": 1.0,
     "pass_rate": 0.900696,
-    "fail_rate": 0.099304
+    "fail_rate": 0.099304,
+    "complete_row_duplicates": 0,
+    "wafer_id_unique": 49670,
+    "wafer_id_rows_in_repeated_ids": 248356,
+    "batch_id_unique": 5000,
+    "batch_id_rows_in_repeated_ids": 250000,
+    "pass_yield_mean": 80.02705205751997,
+    "fail_yield_mean": 79.95905018931765,
+    "yield_vs_fail_corr": -0.0017596627344000167,
+    "yield_relationships": {
+      "Inspection_Score": 0.0020168979295376267,
+      "Surface_Roughness_nm": -0.0009989573928452075,
+      "Thickness_Uniformity": -0.002472345311838798,
+      "Defect_Count": -0.0023204328551613557,
+      "Defect_Density": 0.0003656224019822846,
+      "Critical_Defect_Flag": 0.0013381377267865312,
+      "Functional_Dies": 0.0024689529013039403,
+      "Total_Dies": 0.00250982750857316,
+      "Process_Efficiency_Score": 0.004555530421902722,
+      "Quality_Risk_Score": 0.00053362172197496,
+      "Production_Cost_USD": 0.0003737009439825124
+    },
+    "critical_flag_by_severity": {
+      "Critical": {
+        "rows": 62419,
+        "flag_1_rows": 6323,
+        "flag_1_rate": 0.10129928387189797
+      },
+      "High": {
+        "rows": 62730,
+        "flag_1_rows": 6334,
+        "flag_1_rate": 0.10097242148892077
+      },
+      "Low": {
+        "rows": 62212,
+        "flag_1_rows": 6175,
+        "flag_1_rate": 0.09925737799781392
+      },
+      "Medium": {
+        "rows": 62639,
+        "flag_1_rows": 6174,
+        "flag_1_rate": 0.09856479190280816
+      }
+    },
+    "defect_type_missing_detail": {
+      "missing_rows": 41237,
+      "missing_rate": 0.164948,
+      "defect_count_mean_missing": 24.530882459926765,
+      "defect_count_mean_present": 24.50072091318864,
+      "defect_count_zero_rate_missing": 0.020515556417780148,
+      "defect_count_zero_rate_present": 0.020247840853024723
+    },
+    "full_audit_file": "data/full_audit_summary.json"
   },
   "scenario": {
     "seed": 42,
@@ -78,6 +130,8 @@
         "etch": 4.5
       }
     },
-    "formula": "clip(98 - 0.48 * sum(penalties) + Normal(0, 1.8), 50, 99.5)"
+    "formula": "clip(98 - 0.48 * sum(penalties) + Normal(0, 1.8), 50, 99.5)",
+    "dominant_penalty_field": "Scenario_Dominant_Penalty",
+    "dominant_penalty_notice": "Largest educational generator penalty, not a confirmed excursion cause."
   }
 }
